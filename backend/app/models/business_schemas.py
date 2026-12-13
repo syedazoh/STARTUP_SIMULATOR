@@ -53,6 +53,9 @@ class BusinessUpdate(BaseModel):
     starting_resources: Optional[int] = Field(default=None, ge=0)
     enabled_agents: Optional[List[str]] = None
     workforce: Optional[Workforce] = None
+
+
+class BusinessOut(BaseModel):
     id: str
     owner_user_id: str
     company_name: str
