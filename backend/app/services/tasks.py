@@ -36,10 +36,8 @@ DOMINANT_SCALAR_FIELD = {
     "resource_request": "quantity",
 }
 
-# action_types with a real external side effect route through a dedicated
-# handler instead of AgentManager.trigger_action's simulated-decision path.
-# Each handler is the only code allowed to use a decrypted vault credential
-# (see services/credentials.py's get_decrypted_token).
+# action_types that route through a dedicated handler. Social posting is
+# simulated only; no external provider or credential is used.
 EXTERNAL_ACTION_HANDLERS = {
     "instagram_post": post_to_instagram,
     "reel_request": post_to_instagram,

@@ -1,14 +1,14 @@
 """Business (onboarding) routes"""
 
 from datetime import datetime, timezone
-from typing import List
+from typing import List, Optional
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Request, status
 
 from ..deps import get_current_user, get_owned_business
 from ...models.auth_schemas import UserOut
-from ...models.business_schemas import BusinessCreate, BusinessOut, Workforce
+from ...models.business_schemas import BusinessCreate, BusinessOut, Workforce, BusinessUpdate
 
 router = APIRouter(prefix="/api/businesses", tags=["businesses"])
 
@@ -52,6 +52,19 @@ async def create_business(
         "created_at": created_at,
     }
     await request.app.state.db["businesses"].insert_one(doc)
+    # Seed an empty business profile so agents always have a shared context doc.
+    await request.app.state.db["business_profiles"].insert_one(
+        {
+            "business_id": business_id,
+            "brand": {},
+            "product": {},
+            "marketing": {},
+            "finance": {},
+            "operations": {},
+            "custom_context": [],
+            "updated_at": created_at,
+        }
+    )
     return _to_business_out(doc)
 
 
@@ -62,7 +75,20 @@ async def list_businesses(request: Request, user: UserOut = Depends(get_current_
     return [_to_business_out(doc) for doc in docs]
 
 
-@router.get("/{business_id}", response_model=BusinessOut)
+@router.put("/{business_id}", response_model=BusinessOut)
+async def update_business(
+    payload: BusinessUpdate, request: Request, business: BusinessOut = Depends(get_owned_business)
+):
+    updates = {k: v for k, v in payload.model_dump().items() if v is not None}
+    if "workforce" in updates and updates["workforce"] is not None:
+        updates["workforce"] = updates["workforce"].model_dump() if hasattr(updates["workforce"], "model_dump") else updates["workforce"]
+    if updates:
+        await request.app.state.db["businesses"].update_one(
+            {"business_id": business.id, "owner_user_id": business.owner_user_id},
+            {"$set": updates},
+        )
+    refreshed = await request.app.state.db["businesses"].find_one({"business_id": business.id})
+    return _to_business_out(refreshed)
 async def get_business(business: BusinessOut = Depends(get_owned_business)):
     return business
 
