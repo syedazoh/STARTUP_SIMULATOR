@@ -44,7 +44,15 @@ class BusinessCreate(BaseModel):
         return self
 
 
-class BusinessOut(BaseModel):
+class BusinessUpdate(BaseModel):
+    company_name: Optional[str] = Field(default=None, min_length=1)
+    industry: Optional[str] = Field(default=None, min_length=1)
+    starting_budget: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
+    starting_customer_base: Optional[int] = Field(default=None, ge=0)
+    starting_headcount: Optional[int] = Field(default=None, ge=0)
+    starting_resources: Optional[int] = Field(default=None, ge=0)
+    enabled_agents: Optional[List[str]] = None
+    workforce: Optional[Workforce] = None
     id: str
     owner_user_id: str
     company_name: str
