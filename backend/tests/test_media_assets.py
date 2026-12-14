@@ -119,7 +119,9 @@ class TestUploadApproved:
         response = client.post(f"/api/tasks/{task_id}/approve", headers=headers)
         assert response.status_code == 200
         assert response.json()["status"] == "executed"
-        assert response.json()["result"]["status"] == "posted"
+        assert response.json()["result"]["status"] == "simulated"
+        assert response.json()["result"]["mode"] == "simulation"
+        assert response.json()["result"]["published"] is False
 
 
 class TestUploadRejectedOrReshoot:
