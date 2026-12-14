@@ -9,10 +9,12 @@ from mongomock_motor import AsyncMongoMockClient
 
 import app.database.mongodb as mongodb_module
 from app.main import app
+from app.config import settings
 
 
 @pytest.fixture
 def accounts(monkeypatch):
+    monkeypatch.setattr(settings, "supabase_auth_enabled", True)
     monkeypatch.setattr(
         mongodb_module, "AsyncIOMotorClient", lambda *a, **kw: AsyncMongoMockClient()
     )

@@ -23,7 +23,11 @@ class Settings(BaseSettings):
     # Explicit local-only opt-in; ignored when debug=False.
     allow_in_memory_login: bool = False
 
-    # (Supabase settings removed)
+    # Supabase auth (disabled by default; native MongoDB auth is primary).
+    # Tests monkeypatch these to enable the legacy provider bridge.
+    supabase_auth_enabled: bool = False
+    supabase_url: Optional[str] = None
+    supabase_publishable_key: Optional[str] = None
 
     mongodb_url: str = "mongodb://localhost:27017"
     mongodb_db_name: str = "startup_simulator"

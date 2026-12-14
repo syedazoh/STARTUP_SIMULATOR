@@ -20,6 +20,13 @@ async def get_current_user(
     if credentials is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
 
+    if request.headers.get("x-auth-provider") == "supabase":
+        from app.config import settings
+        if not settings.supabase_auth_enabled:
+            raise HTTPException(status_code=503, detail="Supabase sign-in is disabled; use the original simulator login")
+        from app.services.supabase_auth import resolve_user
+        return await resolve_user(request.app.state.db, credentials.credentials)
+
     claims = decode_access_claims(credentials.credentials)
     user_id = claims.get("sub") if claims else None
     if user_id is None or not claims.get("sid"):

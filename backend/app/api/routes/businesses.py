@@ -93,6 +93,11 @@ async def get_business(business: BusinessOut = Depends(get_owned_business)):
     return business
 
 
+@router.get("/{business_id}", response_model=BusinessOut)
+async def get_business(business: BusinessOut = Depends(get_owned_business)):
+    return business
+
+
 @router.get("/{business_id}/finances")
 async def finances(
     request: Request, business: BusinessOut = Depends(get_owned_business)

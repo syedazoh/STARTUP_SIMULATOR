@@ -2,9 +2,11 @@
 from uuid import uuid4
 from tests.test_businesses import client, _register_and_login, _auth_headers
 from app.services import supabase_auth
+from app.config import settings
 
 
 def test_verified_bridge_requires_explicit_link_and_preserves_original_business(client,monkeypatch):
+    monkeypatch.setattr(settings, "supabase_auth_enabled", True)
     email='bridge-owner@example.com'
     native=_auth_headers(_register_and_login(client,email))
     company=client.post('/api/businesses',headers=native,json={'company_name':'Original company','industry':'Software'}).json()

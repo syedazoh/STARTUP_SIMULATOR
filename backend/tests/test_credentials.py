@@ -124,7 +124,7 @@ class TestConnectListRevoke:
 
 
 class TestInstagramPostTaskFlow:
-    def test_without_credential_task_executes_but_reports_failure(self, client):
+    def test_without_credential_task_executes_and_reports_simulated(self, client):
         headers = _auth_headers(client, "ig1@example.com")
         business_id = _create_business(client, headers)
 
@@ -138,10 +138,11 @@ class TestInstagramPostTaskFlow:
 
         approve_response = client.post(f"/api/tasks/{task_id}/approve", headers=headers)
         assert approve_response.status_code == 200
-        assert approve_response.json()["result"]["status"] == "failed"
-        assert approve_response.json()["result"]["reason"] == "no_instagram_credential_connected"
+        assert approve_response.json()["result"]["status"] == "simulated"
+        assert approve_response.json()["result"]["mode"] == "simulation"
+        assert approve_response.json()["result"]["published"] is False
 
-    def test_with_credential_task_executes_and_posts_without_leaking_token(self, client):
+    def test_with_credential_task_executes_and_reports_simulated_without_leaking_token(self, client):
         headers = _auth_headers(client, "ig2@example.com")
         business_id = _create_business(client, headers)
         client.post(
@@ -161,7 +162,9 @@ class TestInstagramPostTaskFlow:
         assert approve_response.status_code == 200
         body = approve_response.json()
         assert body["status"] == "executed"
-        assert body["result"]["status"] == "posted"
+        assert body["result"]["status"] == "simulated"
+        assert body["result"]["mode"] == "simulation"
+        assert body["result"]["published"] is False
         assert "ig-secret-token-999" not in approve_response.text
 
     def test_instagram_post_always_pending_even_in_auto_mode(self, client):
