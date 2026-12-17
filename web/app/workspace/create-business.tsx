@@ -3,11 +3,15 @@ import WorkforceFields from "../../../frontend/src/appearance/WorkforceFields";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createBusiness } from "./actions";
+import { MOCK_DATA } from "../../lib/mock-simulation-data";
 export default function CreateBusiness() {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const router = useRouter();
   const [headcount,setHeadcount]=useState(2),[positions,setPositions]=useState([]);
+  const [companyName, setCompanyName] = useState("");
+  const [industry, setIndustry] = useState("");
+  const [startingBudget, setStartingBudget] = useState("10000");
   return (
     <details className="card wide">
       <summary>Create a business</summary>
@@ -16,6 +20,22 @@ export default function CreateBusiness() {
         simulator starting values; importing a dataset uses its own isolated
         scenario.
       </p>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }} aria-label="1-click startup presets">
+        {MOCK_DATA.presets.map((preset) => (
+          <button
+            key={preset.id}
+            type="button"
+            className="secondary"
+            onClick={() => {
+              setCompanyName(`${preset.label} Venture`);
+              setIndustry(preset.industry);
+              setStartingBudget(String(preset.startingBudget));
+            }}
+          >
+            Preset: {preset.label}
+          </button>
+        ))}
+      </div>
       <form
         onSubmit={async (event) => {
           event.preventDefault();
@@ -40,9 +60,9 @@ export default function CreateBusiness() {
         }}
       >
         <label htmlFor="company-name">Company name</label>
-        <input id="company-name" name="company_name" required maxLength={200} />
+        <input id="company-name" name="company_name" required maxLength={200} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
         <label htmlFor="industry">Industry</label>
-        <input id="industry" name="industry" required maxLength={100} />
+        <input id="industry" name="industry" required maxLength={100} value={industry} onChange={(e) => setIndustry(e.target.value)} />
         <div className="form-grid">
           <label>
             Starting budget (simulated units)
@@ -52,7 +72,8 @@ export default function CreateBusiness() {
               min="0"
               max="1000000000"
               step="0.01"
-              defaultValue="10000"
+              value={startingBudget}
+              onChange={(e) => setStartingBudget(e.target.value)}
               required
             />
           </label>

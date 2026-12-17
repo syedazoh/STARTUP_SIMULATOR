@@ -30,3 +30,31 @@ body{font-size:16px;line-height:1.65}
 .room-event-marker{background:#46305b;color:#ecd9ff}
 .immersive-room-controls a{background:#2b1c39!important;border-color:#8b6da3!important;color:#f0e1fc!important}
 .immersive-room-controls>span{color:#d4c3e1}
+
+
+/* Executive Studio Typography & Glassmorphism Enhancements */
+:root {
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --status-emerald: #10b981;
+  --status-amber: #f59e0b;
+  --status-rose: #f43f5e;
+  --status-cyan: #06b6d4;
+}
+body {
+  font-family: var(--font-sans);
+}
+h1, h2, h3, .hq-kpi-value, .metric strong {
+  font-family: var(--font-display);
+}
+.tabular-nums, code, pre, .mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

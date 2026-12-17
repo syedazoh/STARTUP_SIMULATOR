@@ -65,6 +65,7 @@ export default function Studio({
       !initial.errors.some((e) => e.startsWith("Activity")),
     );
   const [soloMode, setSoloMode] = useState(false);
+  const [viewMode, setViewMode] = useState<"3d" | "timeline">("3d");
   const focusAgent = soloMode ? selected : null;
   const previousDecisions = useRef<Set<string> | null>(initial.decisionsReady ? new Set(decisionEvents(initial.decisions || []).map((e: {event_id: string})=>e.event_id)) : null);
   const previewing = useRef(preview);
@@ -378,22 +379,73 @@ export default function Studio({
             <div className="studio-floor-column">
               <div className="studio-floor-heading">
                 <h2>The executive floor</h2>
-                <button
-                  className={
-                    preview ? "preview-button active" : "preview-button"
-                  }
-                  onClick={() => setPreview(!preview)}
-                >
-                  <Icon name={preview ? "pause" : "play"} size={14} />
-                  {preview ? "Exit visual preview" : "Preview a task handoff"}
-                </button>
+                <div className="studio-floor-actions">
+                  <div className="studio-view-toggle" role="group" aria-label="Boardroom view mode">
+                    <button
+                      type="button"
+                      aria-pressed={viewMode === "3d"}
+                      onClick={() => setViewMode("3d")}
+                    >
+                      3D Boardroom
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={viewMode === "timeline"}
+                      onClick={() => setViewMode("timeline")}
+                    >
+                      2D Timeline
+                    </button>
+                  </div>
+                  <button
+                    className={
+                      preview ? "preview-button active" : "preview-button"
+                    }
+                    onClick={() => setPreview(!preview)}
+                  >
+                    <Icon name={preview ? "play" : "pause"} size={14} />
+                    {preview ? "Exit visual preview" : "Preview a task handoff"}
+                  </button>
+                </div>
               </div>
-              <Scene
-                focusAgent={focusAgent}
-                selected={selected}
-                onSelect={setSelected}
-                transfer={activeTransfer}
-              />
+              {viewMode === "3d" ? (
+                <Scene
+                  focusAgent={focusAgent}
+                  selected={selected}
+                  onSelect={setSelected}
+                  transfer={activeTransfer}
+                />
+              ) : (
+                <section className="studio-timeline-fallback" aria-label="Collaboration timeline view">
+                  <div className="studio-timeline-nodes">
+                    {AGENTS.map((a) => (
+                      <button
+                        key={a.id}
+                        type="button"
+                        aria-pressed={selected === a.id}
+                        onClick={() => setSelected(a.id)}
+                        className={selected === a.id ? "active" : ""}
+                      >
+                        <span style={{ background: a.color }} />
+                        <strong>{a.label}</strong>
+                        <small>{a.role}</small>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="studio-timeline-events">
+                    {activity.length === 0 ? (
+                      <p className="studio-timeline-empty">No inter-agent handoffs recorded yet. Trigger a CEO plan or preview a handoff.</p>
+                    ) : (
+                      activity.slice(0, 8).map((item) => (
+                        <article key={item.id} className="studio-timeline-item">
+                          <span className="studio-timeline-route">{item.route}</span>
+                          <p>{item.title}</p>
+                          <time>{item.time}</time>
+                        </article>
+                      ))
+                    )}
+                  </div>
+                </section>
+              )}
               <div className="studio-roster">
                 {AGENTS.map((a) => (
                   <button

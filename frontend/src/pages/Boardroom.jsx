@@ -34,6 +34,7 @@ export default function Boardroom() {
   const { isRunning, isPaused, tickCount } = useSelector(state => state.simulation)
   const [selected, setSelected] = useState('ceo')
   const [filter, setFilter] = useState('all')
+  const [viewMode, setViewMode] = useState('3d')
   useEffect(() => { setSelected('ceo'); setFilter('all') }, [businessId])
   useVisiblePolling(() => {
     dispatch(fetchAgents(businessId))
@@ -48,12 +49,26 @@ export default function Boardroom() {
   return <main className="immersive-room">
     <header className="immersive-room-header">
       <div><span className="hq-kicker">VIRTUAL EXECUTIVE HEADQUARTERS / COLLABORATION</span><h1>Inside the AI boardroom.</h1><p>Explore the five executives, inspect their current assignments, and follow communication recorded by the simulator.</p></div>
-      <div className="immersive-room-controls"><span className={'room-status '+(isRunning ? 'running' : '')}>{isRunning ? (isPaused ? 'Paused' : 'Simulation running') : 'Simulation not running'}</span><span>Cycle {tickCount ?? '—'}</span><Link to={`/b/${businessId}/dashboard`}>← Command Center</Link></div>
+      <div className="immersive-room-controls"><span className={'room-status '+(isRunning ? 'running' : '')}>{isRunning ? (isPaused ? 'Paused' : 'Simulation running') : 'Simulation not running'}</span><span>Cycle {tickCount ?? '—'}</span><div className="room-view-toggle" role="group" aria-label="Boardroom view mode"><button type="button" aria-pressed={viewMode==='3d'} onClick={()=>setViewMode('3d')}>3D Boardroom</button><button type="button" aria-pressed={viewMode==='timeline'} onClick={()=>setViewMode('timeline')}>2D Timeline</button></div><Link to={`/b/${businessId}/dashboard`}>← Command Center</Link></div>
     </header>
     <div className="immersive-room-layout">
       <div className="immersive-room-stage">
         {taskSnapshot.error && <p role="alert" className="room-empty">{taskSnapshot.error}</p>}
-        <Boardroom3D focusAgent={filter==='selected'?selected:null} decisions={decisionSnapshot.items} decisionsReady={decisionSnapshot.ready} key={businessId} tasks={tasks} ready={taskSnapshot.ready} eventsReady={eventStatus==='succeeded'} selected={selected} onSelect={setSelected} statuses={statuses} events={events}/>
+        {viewMode === '3d' ? (
+          <Boardroom3D focusAgent={filter==='selected'?selected:null} decisions={decisionSnapshot.items} decisionsReady={decisionSnapshot.ready} key={businessId} tasks={tasks} ready={taskSnapshot.ready} eventsReady={eventStatus==='succeeded'} selected={selected} onSelect={setSelected} statuses={statuses} events={events}/>
+        ) : (
+          <section className="room-timeline-fallback" aria-label="Collaboration timeline fallback">
+            <div className="room-timeline-list">
+              {communication.length === 0 ? <p className="room-empty">No matching handoffs recorded yet.</p> : communication.slice(0, 10).map(({event, route}) => (
+                <article key={event.event_id} className="room-timeline-row">
+                  <strong>{route ? `${titleCase(route.sender)} → ${titleCase(route.receiver)}` : titleCase(event.source || 'System')}</strong>
+                  <span>{describe(event)}</span>
+                  <time>{event.timestamp ? new Date(event.timestamp).toLocaleTimeString() : '—'}</time>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
         <div className="immersive-room-roster" aria-label="Select executive">
           {EXECUTIVES.map(agent => <button key={agent.id} type="button" aria-pressed={selected === agent.id} className={selected === agent.id ? 'active' : ''} onClick={() => {setSelected(agent.id);setFilter('selected')}}>
             <span className="room-avatar" style={{background:agent.color}}>{agent.label.charAt(0)}</span><strong>{agent.label}</strong>

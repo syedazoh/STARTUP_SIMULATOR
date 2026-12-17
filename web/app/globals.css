@@ -16,6 +16,17 @@
   --purple: #a47deb;
   --purple-deep: #7549b4;
   --beige: #e6d6ba;
+  --status-emerald: #10b981;
+  --status-amber: #f59e0b;
+  --status-rose: #f43f5e;
+  --status-cyan: #06b6d4;
+  --glass-bg: rgba(21, 17, 29, 0.72);
+  --glass-bg-elevated: rgba(33, 25, 43, 0.86);
+  --glass-border: rgba(240, 233, 223, 0.1);
+  --glass-highlight: rgba(255, 255, 255, 0.08);
+  --font-display-stack: var(--font-display), "Space Grotesk", system-ui, sans-serif;
+  --font-sans-stack: var(--font-sans), "Inter", system-ui, sans-serif;
+  --font-mono-stack: var(--font-mono), "JetBrains Mono", ui-monospace, monospace;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 * {
@@ -23,14 +34,17 @@
 }
 body {
   margin: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 18% -10%, rgba(164, 125, 235, 0.09), transparent 65%),
+    radial-gradient(ellipse 65% 45% at 88% 0%, rgba(6, 182, 212, 0.06), transparent 60%);
+  background-attachment: fixed;
   color: var(--text);
-  font-family:
-    Studio Sans,
-    Inter,
-    system-ui,
-    sans-serif;
+  font-family: var(--font-sans-stack);
   line-height: 1.6;
+}
+h1, h2, h3, .kpi-value {
+  font-family: var(--font-display-stack);
 }
 a {
   color: #c9adfa;
@@ -512,3 +526,65 @@ input,textarea,select{font-size:16px}
 /* Shared authenticated atmosphere and footer. Content remains the reading layer. */
 .workspace-effects{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;opacity:.24}.workspace-effects .launch-sculpture{position:absolute;inset:0;opacity:1;pointer-events:none}.workspace-effects canvas{display:block;width:100%;height:100%}body:has(.workspace-effects)>.site-header,body:has(.workspace-effects)>.site-main{position:relative;z-index:1}.workspace-motion-toggle{position:fixed;right:16px;bottom:16px;z-index:35;border:1px solid #68517d;background:#21162ef2;color:#e5d2f2;min-height:44px;padding:10px 14px;border-radius:9px;font-size:14px;box-shadow:0 8px 22px #0004}.workspace-motion-toggle:disabled{opacity:1;color:#bca9ce}
 .workspace-footer{position:relative;z-index:1;max-width:1640px;margin:40px auto 0;padding:60px clamp(20px,5vw,70px) 85px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:45px;border-top:1px solid #51405f;background:linear-gradient(150deg,#24172bba,#120e1ad9);border-radius:16px 16px 0 0}.workspace-footer>div>span{font-size:16px;color:#e4d4b8}.workspace-footer h2{font-size:clamp(32px,4.5vw,64px);font-weight:500;line-height:1.12;letter-spacing:-.035em;margin:28px 0 20px}.workspace-footer h2 em{font-style:normal;color:#c4a1ed}.workspace-footer p{font-size:15px;color:#c2b3d0;max-width:48ch}.workspace-footer nav{display:grid;align-content:center;grid-template-columns:1fr 1fr;gap:14px 22px}.workspace-footer nav a{min-height:44px;display:flex;align-items:center;font-size:14px}.workspace-footer-bottom{grid-column:1/-1;border-top:1px solid #51405f;padding-top:22px;display:flex;gap:20px;justify-content:space-between;flex-wrap:wrap}.workspace-footer-bottom>span{font-size:14px!important;color:#c2b3d0!important}.workspace-agent-links{display:flex;flex-wrap:wrap;gap:8px 16px;margin:20px 0}.workspace-agent-links a{font-size:14px;min-height:44px;display:flex;align-items:center}.workspace-businesses li{overflow-wrap:anywhere}@media(max-width:700px){.workspace-footer{grid-template-columns:1fr;padding:38px 20px 90px;gap:28px}.workspace-footer h2{font-size:36px}.workspace-motion-toggle{right:10px;bottom:10px;font-size:14px}.workspace-footer nav{gap:10px 18px}}
+
+
+/* Executive Studio Glassmorphism & Semantic Accents */
+.tabular-nums, code, pre, time {
+  font-family: var(--font-mono-stack);
+  font-variant-numeric: tabular-nums;
+}
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 12px 32px rgba(7, 5, 11, 0.36);
+  transition: border-color 180ms var(--ease), transform 180ms var(--ease);
+}
+.glass-card:hover {
+  border-color: rgba(164, 125, 235, 0.28);
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+.status-pill--emerald {
+  background: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.32);
+}
+.status-pill--amber {
+  background: rgba(245, 158, 11, 0.14);
+  color: #fcd34d;
+  border-color: rgba(245, 158, 11, 0.32);
+}
+.status-pill--rose {
+  background: rgba(244, 63, 94, 0.14);
+  color: #fda4af;
+  border-color: rgba(244, 63, 94, 0.32);
+}
+.status-pill--cyan {
+  background: rgba(6, 182, 212, 0.14);
+  color: #67e8f9;
+  border-color: rgba(6, 182, 212, 0.32);
+}
+.shimmer-skeleton {
+  background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(164,125,235,0.09) 50%, rgba(255,255,255,0.03) 75%);
+  background-size: 200% 100%;
+  animation: asim-shimmer 1.6s infinite linear;
+  border-radius: 8px;
+}
+@keyframes asim-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shimmer-skeleton { animation: none; }
+  .glass-card, .glass-card:hover { transition: none; transform: none; }
+}

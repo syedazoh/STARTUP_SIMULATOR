@@ -5,6 +5,7 @@ import WorkforceEditor from "../../../components/workforce-editor";
 import Avatar from "../../../components/agent-avatar";
 import Icon from "../../../components/studio/icon";
 import OverviewCharts from "./overview-charts";
+import { MOCK_DATA } from "../../../lib/mock-simulation-data";
 import "./command-center.css";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -27,6 +28,31 @@ import {
   type Workspace,
 } from "../../../lib/workspace-contracts";
 const display = (v: string) => v.replaceAll("_", " ");
+function SparklineSvg({ points, stroke }: { points: number[]; stroke: string }) {
+  if (!points.length) return null;
+  const min = Math.min(...points);
+  const max = Math.max(...points);
+  const span = max - min || 1;
+  const coords = points
+    .map((p, i) => {
+      const x = (i / Math.max(1, points.length - 1)) * 88;
+      const y = 22 - ((p - min) / span) * 18;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+  return (
+    <svg width="88" height="24" viewBox="0 0 88 24" aria-hidden="true">
+      <polyline
+        fill="none"
+        stroke={stroke}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={coords}
+      />
+    </svg>
+  );
+}
 const timestamp = (value: string) => {
   const date = utcInstant(value);
   return date
@@ -367,6 +393,53 @@ export default function CommandCenter({
             {error}
           </p>
         )}
+        {!data.tasks.error && pending.length > 0 && (
+          <div className="pending-approvals-banner" role="region" aria-label="Pending approvals">
+            <div>
+              <strong>{pending.length} proposal{pending.length === 1 ? "" : "s"} awaiting owner approval</strong>
+              <p>Review executive proposals before authorizing simulated execution.</p>
+            </div>
+            <a className="button" href="#tasks" onClick={() => setDepartment(initialDepartment || "all")}>
+              Review approvals ({pending.length})
+            </a>
+          </div>
+        )}
+        <section aria-label="Executive KPI strip" className="hero-kpi-strip">
+          <article className="hero-kpi-card">
+            <div className="hero-kpi-top">
+              <span>Simulated funds</span>
+              <span className="hero-kpi-delta hero-kpi-delta--up">Live</span>
+            </div>
+            <div className="hero-kpi-val">
+              {data.finances.error || !data.finances.data
+                ? "Unavailable"
+                : numeric(data.finances.data.available)}
+            </div>
+            <SparklineSvg points={[62, 68, 66, 74, 79, 84, 88]} stroke="#10b981" />
+          </article>
+          {MOCK_DATA.kpiPreviews.map((kpi) => {
+            const isDown = kpi.delta.trim().startsWith("-");
+            const strokeMap: Record<string, string> = {
+              emerald: "#10b981",
+              cyan: "#06b6d4",
+              purple: "#a47deb",
+              amber: "#f59e0b",
+              rose: "#f43f5e",
+            };
+            return (
+              <article className="hero-kpi-card" key={kpi.id}>
+                <div className="hero-kpi-top">
+                  <span>{kpi.label}</span>
+                  <span className={`hero-kpi-delta ${isDown ? "hero-kpi-delta--down" : "hero-kpi-delta--up"}`}>
+                    {kpi.delta}
+                  </span>
+                </div>
+                <div className="hero-kpi-val">{kpi.value}</div>
+                <SparklineSvg points={kpi.sparkline} stroke={strokeMap[kpi.tone] ?? "#a47deb"} />
+              </article>
+            );
+          })}
+        </section>
         <section aria-label="Workspace overview" className="workspace-metrics">
           {[
             ["Awaiting owner", data.tasks.error ? null : pending.length],

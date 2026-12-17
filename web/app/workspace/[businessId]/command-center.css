@@ -173,10 +173,96 @@
 }
 .command-center .metric {
   padding: 20px;
-  background: linear-gradient(135deg, #241b30, #191420);
-  border-color: var(--line);
+  background: linear-gradient(145deg, rgba(36, 27, 48, 0.84), rgba(21, 17, 29, 0.78));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(240, 233, 223, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 28px rgba(7, 5, 11, 0.34);
   border-radius: 12px;
   min-height: 145px;
+  transition: border-color 180ms var(--ease), transform 180ms var(--ease);
+}
+.command-center .metric:hover {
+  border-color: rgba(164, 125, 235, 0.32);
+}
+.hero-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0 16px;
+}
+@media (max-width: 1180px) {
+  .hero-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .hero-kpi-strip {
+    grid-template-columns: 1fr;
+  }
+}
+.hero-kpi-card {
+  padding: 16px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(33, 25, 43, 0.8), rgba(21, 17, 29, 0.74));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(240, 233, 223, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hero-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.hero-kpi-val {
+  font-family: var(--font-display-stack);
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.hero-kpi-delta {
+  font-family: var(--font-mono-stack);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.hero-kpi-delta--up {
+  background: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+}
+.hero-kpi-delta--down {
+  background: rgba(244, 63, 94, 0.14);
+  color: #fda4af;
+}
+.pending-approvals-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  margin: 0 0 18px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.14), rgba(33, 25, 43, 0.85));
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+.pending-approvals-banner strong {
+  color: #fcd34d;
+  font-size: 14px;
+}
+.pending-approvals-banner p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--muted);
 }
 .command-metric-heading {
   display: flex;
