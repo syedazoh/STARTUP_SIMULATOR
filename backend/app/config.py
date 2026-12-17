@@ -68,7 +68,11 @@ class Settings(BaseSettings):
     # frontend origin(s).
     # Union permits raw CSV to reach the validator in pydantic-settings 2.2,
     # which otherwise JSON-decodes list fields before validators run.
-    allowed_origins: Union[List[str], str] = ["http://localhost:5173", "http://localhost:8000"]
+    allowed_origins: Union[List[str], str] = [
+        "http://localhost:3000",
+        "http://localhost:5173",
+        "http://localhost:8000",
+    ]
 
     @field_validator("allowed_origins", mode="before")
     @classmethod

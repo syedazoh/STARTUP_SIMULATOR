@@ -18,15 +18,6 @@ class CampaignLaunchAction(Action):
     requested_budget: float = Field(default=5000, gt=0)
 
 
-class InstagramPostAction(Action):
-    content: str = Field(min_length=1, max_length=10000)
-
-
-class ReelRequestAction(Action):
-    campaign_name: str = Field(min_length=1, max_length=200)
-    brief: str = Field(default="", max_length=10000)
-
-
 class RecruitmentRequestAction(Action):
     role: str = Field(min_length=1, max_length=200)
     headcount: int = Field(default=1, gt=0, le=1000)
@@ -64,8 +55,6 @@ ACTION_CONTRACTS = {
     "dataset_launch": ("marketing", DatasetLaunchAction),
     "budget_request": ("finance", BudgetRequestAction),
     "campaign_launch": ("marketing", CampaignLaunchAction),
-    "instagram_post": ("marketing", InstagramPostAction),
-    "reel_request": ("marketing", ReelRequestAction),
     "recruitment_request": ("hr", RecruitmentRequestAction),
     "resource_request": ("operations", ResourceRequestAction),
 }

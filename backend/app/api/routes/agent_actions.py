@@ -6,8 +6,8 @@ entry point instead of the synthetic event generator.
 
 All of them go through create_task() rather than firing straight into the agent,
 so none of them can change simulated state before the approval check that the
-agent's execution mode promises: an action lands as pending_approval (or
-awaiting_asset for reel_request), and only runs once approved or auto-approved.
+agent's execution mode promises: an action lands as pending_approval and only
+runs once approved or auto-approved.
 """
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
@@ -30,8 +30,8 @@ _rate_limited = Depends(rate_limit_dependency(_action_rate_limiter))
 
 
 from ...models.action_schemas import (
-    BudgetRequestAction, CampaignLaunchAction, InstagramPostAction,
-    ReelRequestAction, RecruitmentRequestAction, ResourceRequestAction,
+    BudgetRequestAction, CampaignLaunchAction,
+    RecruitmentRequestAction, ResourceRequestAction,
 )
 
 
@@ -61,37 +61,6 @@ async def marketing_campaign_launch(
         "marketing",
         "campaign_launch",
         payload.model_dump(),
-    )
-    return to_task_out(task)
-
-
-@router.post("/marketing/actions/instagram-post", response_model=TaskOut, dependencies=[_rate_limited])
-async def marketing_instagram_post(
-    payload: InstagramPostAction, request: Request, business: BusinessOut = Depends(get_owned_business)
-):
-    task = await create_task(
-        request.app.state.db,
-        request.app.state.agent_registry,
-        business,
-        "marketing",
-        "instagram_post",
-        payload.model_dump(),
-    )
-    return to_task_out(task)
-
-
-@router.post("/marketing/actions/reel-request", response_model=TaskOut, dependencies=[_rate_limited])
-async def marketing_reel_request(
-    payload: ReelRequestAction, request: Request, business: BusinessOut = Depends(get_owned_business)
-):
-    task = await create_task(
-        request.app.state.db,
-        request.app.state.agent_registry,
-        business,
-        "marketing",
-        "reel_request",
-        payload.model_dump(),
-        requires_asset=True,
     )
     return to_task_out(task)
 

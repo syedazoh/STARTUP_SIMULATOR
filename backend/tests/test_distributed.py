@@ -183,3 +183,23 @@ async def test_result_completing_after_deadline_is_not_success(monkeypatch):
     monkeypatch.setattr(work,'handle',expired)
     assert (await work.run_once(db,'ceo'))['status']=='dead_letter'
     assert (await work.read(db,b.id,run['run_id']))['status']=='timed_out'
+
+
+@pytest.mark.asyncio
+async def test_strategy_enabled_business_can_submit_without_hr():
+    db = AsyncMongoMockClient().db
+    b = BusinessOut(
+        id='strategy-biz',
+        owner_user_id='owner',
+        company_name='Strategy Launch Co',
+        industry='Software',
+        starting_budget=1000,
+        starting_customer_base=10,
+        starting_headcount=2,
+        starting_resources=30,
+        enabled_agents=['ceo', 'finance', 'marketing', 'operations', 'strategy'],
+        created_at=datetime.now(timezone.utc),
+    )
+    await db['businesses'].insert_one({**b.model_dump(), 'business_id': b.id})
+    run = await work.submit(db, b, LaunchIn(idempotency_key='strategy-only'))
+    assert run['status'] == 'running'

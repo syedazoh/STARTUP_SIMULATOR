@@ -25,8 +25,6 @@ router = APIRouter(prefix="/api/businesses/{business_id}/events", tags=["events"
 PUBLISHABLE_EVENT_TYPES = {
     "budget_request",
     "campaign_launch",
-    "instagram_post",
-    "reel_request",
     "recruitment_request",
     "resource_request",
 }

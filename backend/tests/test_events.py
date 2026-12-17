@@ -47,8 +47,6 @@ class TestInternalEventTypesRejected:
 PAYLOADS = {
     "budget_request": {"amount": 100},
     "campaign_launch": {"campaign_name": "Test"},
-    "instagram_post": {"content": "Test"},
-    "reel_request": {"campaign_name": "Test"},
     "recruitment_request": {"role": "Engineer"},
     "resource_request": {"resource_type": "Compute"},
 }

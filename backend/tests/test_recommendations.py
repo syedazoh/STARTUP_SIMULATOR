@@ -60,3 +60,51 @@ def test_interrupted_assignment_recovers_the_same_task_without_replaying_effects
     monkeypatch.setattr(tasks,'create_task',original)
     retry=client.post(review,headers=owner,json={'expected_revision':0,'decision':'approve'});assert retry.status_code==200,retry.text
     assert len(retry.json()['task_ids'])==1;assert len(client.get(root+'/tasks',headers=owner).json())==1
+
+
+def test_marketing_post_ideas_and_downloadable_post_pack(client):
+    owner,other,root=setup(client)
+    payload={
+        'request_id':str(uuid4()),
+        'agent':'marketing',
+        'platform':'instagram',
+        'hook':'Stop guessing your launch calendar',
+        'caption_a':'Ship faster with simulated startup planning.',
+        'caption_b':'Test your marketing plan before spending a cent.',
+        'selected_caption':'a',
+        'hashtags':['#StartupSim','LaunchDay','build_in_public'],
+        'visual_brief':'Warm studio desk with a purple highlight card.',
+        'audience':'Indie founders',
+        'rationale':'Organic post pack with zero external credentials.',
+        'promotion_budget':0,
+    }
+    created=client.post(root+'/recommendations',headers=owner,json=payload)
+    assert created.status_code==200,created.text
+    plan=created.json()
+    rec=plan['recommendation']
+    assert rec['simulation_only'] is True
+    assert rec['hook']=='Stop guessing your launch calendar'
+    assert rec['hashtags']==['#StartupSim','#LaunchDay','#build_in_public']
+    assert rec['visual_brief']=='Warm studio desk with a purple highlight card.'
+    assert len(rec['post_ideas'])==3
+
+    pid=plan['plan_id']
+    md=client.get(root+f'/recommendations/{pid}/post-pack?format=md',headers=owner)
+    assert md.status_code==200
+    assert 'text/markdown' in md.headers['content-type']
+    assert 'Stop guessing your launch calendar' in md.text
+    assert '#StartupSim' in md.text
+
+    js=client.get(root+f'/recommendations/{pid}/post-pack?format=json',headers=owner)
+    assert js.status_code==200
+    body=js.json()
+    assert body['simulation_only'] is True
+    assert len(body['post_ideas'])==3
+
+    txt=client.get(root+f'/recommendations/{pid}/post-pack?format=txt',headers=owner)
+    assert txt.status_code==200
+    assert 'SIMULATION ONLY' in txt.text
+
+    assert client.get(root+f'/recommendations/{pid}/post-pack?format=md',headers=other).status_code==403
+    advisory=client.post(root+'/recommendations',headers=owner,json={'request_id':str(uuid4()),'agent':'finance'}).json()
+    assert client.get(root+f"/recommendations/{advisory['plan_id']}/post-pack?format=md",headers=owner).status_code==422

@@ -7,6 +7,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, Request, status
 
 from ..deps import get_current_user, get_owned_business
+from ...database.utils import find_one
 from ...models.auth_schemas import UserOut
 from ...models.business_schemas import BusinessCreate, BusinessOut, Workforce, BusinessUpdate
 
@@ -87,10 +88,13 @@ async def update_business(
             {"business_id": business.id, "owner_user_id": business.owner_user_id},
             {"$set": updates},
         )
-    refreshed = await request.app.state.db["businesses"].find_one({"business_id": business.id})
+    refreshed = await find_one(
+        request.app.state.db["businesses"], {"business_id": business.id}
+    )
+    registry = getattr(request.app.state, "agent_registry", None)
+    if registry is not None:
+        await registry.invalidate(business.id)
     return _to_business_out(refreshed)
-async def get_business(business: BusinessOut = Depends(get_owned_business)):
-    return business
 
 
 @router.get("/{business_id}", response_model=BusinessOut)

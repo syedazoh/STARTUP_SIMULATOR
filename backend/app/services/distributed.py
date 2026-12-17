@@ -28,8 +28,9 @@ def job_id(run_id, role):
 
 async def submit(db, business, payload: LaunchIn):
     jobs.persistent(db)
-    missing = set(ROLES[:5]) - set(business.enabled_agents)
-    if missing:
+    enabled = set(business.enabled_agents)
+    missing = {'ceo', 'marketing', 'finance', 'operations'} - enabled
+    if missing or not (enabled & {'hr', 'strategy'}):
         raise HTTPException(409, 'Enable all five existing departments for this scenario')
     run_id = jobs.digest([business.id, 'distributed_launch_v1', payload.idempotency_key])
     now = time.time()

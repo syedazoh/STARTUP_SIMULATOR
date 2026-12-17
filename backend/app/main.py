@@ -22,7 +22,6 @@ from .api.routes import auth as auth_routes
 from .api.routes import business_profiles as business_profiles_routes
 from .api.routes import businesses as businesses_routes
 from .api.routes import chat as chat_routes
-from .api.routes import credentials as credentials_routes
 from .api.routes import events as events_routes
 from .api.routes import memory as memory_routes
 from .api.routes import policies as policies_routes
@@ -88,7 +87,6 @@ async def _create_indexes(db) -> None:
     await ensure_index(db["agent_artifacts"], [("business_id", 1), ("conversation_id", 1), ("created_at", -1)])
     await ensure_index(db["agent_artifacts"], [("business_id", 1), ("task_id", 1), ("created_at", -1)])
     await ensure_index(db["retail_imports"], [("business_id", 1), ("created_at", -1)])
-    await ensure_index(db["credentials"], [("business_id", 1), ("provider", 1)])
     await ensure_index(db["audit_logs"], [("business_id", 1), ("timestamp", -1)])
     await ensure_index(db["collaboration_events"], [("business_id", 1), ("timestamp", -1)])
     # Every login counts attempts for this email within a time window, so the
@@ -173,7 +171,6 @@ app.include_router(supervision_routes.router)
 app.include_router(admin_routes.router)
 app.include_router(businesses_routes.router)
 app.include_router(business_profiles_routes.router)
-app.include_router(credentials_routes.router)
 app.include_router(agents_routes.router)
 app.include_router(chat_routes.router)
 app.include_router(memory_routes.router)
@@ -205,11 +202,6 @@ async def health_check():
     }
 
 
-if __name__ == "__main__":
-    import uvicorn
-
-    uvicorn.run(app, host="0.0.0.0", port=8000)
-
 app.include_router(exports_routes.router)
 app.include_router(distributed_routes.router)
 app.include_router(automation_routes.router)
@@ -222,3 +214,9 @@ from .api.routes import workflow as workflow_routes
 app.include_router(workflow_routes.router)
 from .api.routes import shared_demo as shared_demo_routes
 app.include_router(shared_demo_routes.router)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="0.0.0.0", port=8000)

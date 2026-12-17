@@ -135,17 +135,6 @@ class Model:
                                 "success_criteria": "Campaign result recorded",
                             },
                             {
-                                "department": "hr",
-                                "objective": "Prepare staffing",
-                                "action_type": "recruitment_request",
-                                "payload": {
-                                    "role": "Designer",
-                                    "headcount": 1,
-                                    "monthly_salary": 25,
-                                },
-                                "success_criteria": "Staffing result recorded",
-                            },
-                            {
                                 "department": "operations",
                                 "objective": "Prepare supplies",
                                 "action_type": "resource_request",

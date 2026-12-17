@@ -10,7 +10,6 @@ import app.api.routes.agent_actions as agent_actions_module
 import app.api.routes.agent_modes as agent_modes_module
 import app.api.routes.business_profiles as business_profiles_module
 import app.api.routes.chat as chat_module
-import app.api.routes.credentials as credentials_module
 import app.api.routes.policies as policies_module
 import app.api.routes.tasks as tasks_module
 import app.database.mongodb as mongodb_module
@@ -90,34 +89,6 @@ class TestTaskAuditTrail:
         logs = _audit_logs(client, admin_headers, business_id=business_id)
         rejected = next(e for e in logs if e["action"] == "task_rejected")
         assert rejected["details"]["owner_feedback"] == "too much"
-
-
-class TestCredentialAuditTrail:
-    def test_connect_and_revoke_are_logged(self, client):
-        headers = _auth_headers(client, "audit3@example.com")
-        business_id = _create_business(client, headers)
-        admin_headers = _auth_headers(client, "audit3admin@example.com")
-        _promote_to_admin(client, "audit3admin@example.com")
-
-        client.post(
-            f"/api/businesses/{business_id}/credentials/instagram/connect",
-            json={"access_token": "ig-secret", "scopes": []},
-            headers=headers,
-        )
-        client.delete(f"/api/businesses/{business_id}/credentials/instagram", headers=headers)
-
-        logs = _audit_logs(client, admin_headers, business_id=business_id)
-        actions = [entry["action"] for entry in logs]
-        assert "credential_connected" in actions
-        assert "credential_revoked" in actions
-        for entry in logs:
-            if entry["action"] in ("credential_connected", "credential_revoked"):
-                assert entry["target_id"] == "instagram"
-
-        # The audit trail records that a credential was touched, never the secret itself.
-        assert "ig-secret" not in client.get(
-            "/api/admin/audit-logs", params={"business_id": business_id}, headers=admin_headers
-        ).text
 
 
 class TestRateLimiting:
@@ -205,21 +176,6 @@ class TestNewlyRateLimitedRoutes:
         assert first.status_code == 200
 
         second = client.post(f"/api/businesses/{business_id}/profile", json={}, headers=headers)
-        assert second.status_code == 429
-
-    def test_credential_connect_returns_429_after_threshold(self, client, monkeypatch):
-        monkeypatch.setattr(credentials_module._credentials_rate_limiter, "max_requests", 1)
-        headers = _auth_headers(client, "ratelimit-cred@example.com")
-        business_id = _create_business(client, headers)
-
-        first = client.post(
-            f"/api/businesses/{business_id}/credentials/instagram/connect",
-            json={"access_token": "tok", "scopes": []},
-            headers=headers,
-        )
-        assert first.status_code == 200
-
-        second = client.delete(f"/api/businesses/{business_id}/credentials/instagram", headers=headers)
         assert second.status_code == 429
 
     def test_policy_update_returns_429_after_threshold(self, client, monkeypatch):

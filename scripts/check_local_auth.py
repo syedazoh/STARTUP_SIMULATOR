@@ -40,11 +40,15 @@ def main():
     except Exception:
         print('FAIL: cannot reach FastAPI /health. Start the backend on 127.0.0.1:8000 and check BACKEND_URL/API_PROXY_TARGET.');ok=False
     if args.ui=='next':
-        for label,value in [('web Supabase URL',web.get('NEXT_PUBLIC_SUPABASE_URL')),('web publishable key',web.get('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY')),('backend Supabase URL',backend.get('SUPABASE_URL')),('backend publishable key',backend.get('SUPABASE_PUBLISHABLE_KEY'))]:
-            ready=configured(value);print(('OK: ' if ready else 'FAIL: ')+label+(' is set.' if ready else ' is missing or still a placeholder.'));ok=ok and ready
-        a=web.get('NEXT_PUBLIC_SUPABASE_URL','').rstrip('/').lower();b=backend.get('SUPABASE_URL','').rstrip('/').lower()
-        if a and b and a!=b:print('FAIL: web and backend Supabase project URLs differ.');ok=False
-        print('Provider sign-in and email confirmation must still be verified with your real project; no login request was made.')
+        supabase_enabled=str(backend.get('SUPABASE_AUTH_ENABLED','false')).strip().lower() in ('1','true','yes','on')
+        if not supabase_enabled:
+            print('OK: Native MongoDB authentication mode is active (SUPABASE_AUTH_ENABLED=False).')
+        else:
+            for label,value in [('web Supabase URL',web.get('NEXT_PUBLIC_SUPABASE_URL')),('web publishable key',web.get('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY')),('backend Supabase URL',backend.get('SUPABASE_URL')),('backend publishable key',backend.get('SUPABASE_PUBLISHABLE_KEY'))]:
+                ready=configured(value);print(('OK: ' if ready else 'FAIL: ')+label+(' is set.' if ready else ' is missing or still a placeholder.'));ok=ok and ready
+            a=web.get('NEXT_PUBLIC_SUPABASE_URL','').rstrip('/').lower();b=backend.get('SUPABASE_URL','').rstrip('/').lower()
+            if a and b and a!=b:print('FAIL: web and backend Supabase project URLs differ.');ok=False
+            print('Provider sign-in and email confirmation must still be verified with your real project; no login request was made.')
     print('Restart the affected services after changing .env files. No configuration values or secrets were printed.')
     return 0 if ok else 1
 

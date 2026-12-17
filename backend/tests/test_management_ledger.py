@@ -151,11 +151,15 @@ def test_revision_rechecks_ceo_and_hr_cost_reaches_ledger(client):
     )
 
 
-def test_sensitive_action_fails_closed_when_ceo_model_offline(client):
+def test_sensitive_action_fails_closed_when_ceo_model_offline(client, monkeypatch):
+    async def offline(self, task, context):
+        raise RuntimeError("CEO model offline")
+
+    monkeypatch.setattr("app.agents.ceo_agent.CEOAgent.authorize_task", offline)
     owner = account(client)
     bid = business(client, owner)
     tid = pending(
-        client, owner, bid, "marketing", "instagram-post", {"content": "Test"}
+        client, owner, bid, "marketing", "campaign-launch", {"campaign_name": "Test", "requested_budget": 100}
     )
     proposal = client.get(
         f"/api/businesses/{bid}/tasks?agent=marketing", headers=owner

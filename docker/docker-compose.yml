@@ -36,11 +36,12 @@ services:
       SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
-      # Development-only fallbacks match backend/app/config.py. Supply real
-      # values in docker/.env before connecting third-party credentials.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      IMAGE_MODEL: ${IMAGE_MODEL:-gpt-image-1}
+      # Development-only fallbacks match backend/app/config.py.
       SECRET_KEY: ${SECRET_KEY:-your-secret-key-change-in-production}
       CREDENTIAL_MASTER_KEY: ${CREDENTIAL_MASTER_KEY:-iJ7xpFNwPD8CwdnW0NN6viQNZ0OF-87hwCWMbswRUWQ=}
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:8000}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000,http://localhost:8000}
       BACKGROUND_JOBS_ENABLED: "true"
       REDIS_URL: redis://redis:6379/0
       DEBUG: "true"
@@ -58,6 +59,7 @@ services:
     volumes:
       - ../backend:/app
       - chroma_data:/app/chroma_data
+      - upload_data:/app/uploads
 
   web:
     build:
@@ -129,3 +131,4 @@ services:
 volumes:
   mongo_data:
   chroma_data:
+  upload_data:

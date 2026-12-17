@@ -269,13 +269,13 @@ def test_failed_external_result_is_not_success(client, monkeypatch):
         __import__(
             "app.services.tasks", fromlist=["EXTERNAL_ACTION_HANDLERS"]
         ).EXTERNAL_ACTION_HANDLERS,
-        "instagram_post",
+        "campaign_launch",
         failed,
     )
     headers = account(client)
     bid = business(client, headers)
     tid = pending(
-        client, headers, bid, "marketing", "instagram-post", {"content": "Test"}
+        client, headers, bid, "marketing", "campaign-launch", {"campaign_name": "Test", "requested_budget": 100}
     )
     response = client.post(f"/api/tasks/{tid}/approve", headers=headers)
     assert response.status_code == 200

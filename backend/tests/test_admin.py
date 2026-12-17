@@ -119,35 +119,3 @@ class TestAdminBusinessViews:
         assert body["business_count"] >= 1
         assert body["user_count"] >= 2
         assert body["mongo_connected"] is True  # mongomock_motor answers the ping successfully too
-
-
-class TestAdminNeverSeesCredentials:
-    def test_connected_credential_secret_never_appears_in_admin_responses(self, client):
-        owner_headers = _auth_headers(client, "owner6@example.com")
-        business_id = _create_business(client, owner_headers)
-        secret_token = "ig-super-secret-token-should-never-leak-777"
-        client.post(
-            f"/api/businesses/{business_id}/credentials/instagram/connect",
-            json={"access_token": secret_token, "scopes": []},
-            headers=owner_headers,
-        )
-
-        admin_headers = _auth_headers(client, "admin6@example.com")
-        _promote_to_admin(client, "admin6@example.com")
-
-        list_response = client.get("/api/admin/businesses", headers=admin_headers)
-        detail_response = client.get(f"/api/admin/businesses/{business_id}", headers=admin_headers)
-        health_response = client.get("/api/admin/system-health", headers=admin_headers)
-
-        assert secret_token not in list_response.text
-        assert secret_token not in detail_response.text
-        assert secret_token not in health_response.text
-
-        # Also confirm the admin module never actually imported the vault's
-        # decrypt function at all — checking the real namespace, not just
-        # grepping source text (which would also match this very docstring).
-        import app.api.routes.admin as admin_module
-        import app.services.credentials as credentials_module
-
-        assert credentials_module.get_decrypted_token not in vars(admin_module).values()
-        assert "credentials" not in admin_module.router.prefix

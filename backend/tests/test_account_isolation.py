@@ -64,7 +64,6 @@ def test_two_accounts_have_separate_lists(accounts):
         "/agents",
         "/tasks",
         "/profile",
-        "/credentials",
         "/ceo/plans",
         "/ceo/reports",
         "/finances",

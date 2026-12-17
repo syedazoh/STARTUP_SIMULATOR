@@ -3,8 +3,11 @@ const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 (async () => {
   const fs = require("node:fs");
+  const os = require("node:os");
+  const path = require("node:path");
   const screenshots =
-    process.env.WORKSPACE_SCREENSHOT_DIR || "/tmp/workspace-screenshots";
+    process.env.WORKSPACE_SCREENSHOT_DIR ||
+    path.join(os.tmpdir(), "workspace-screenshots");
   fs.mkdirSync(screenshots, { recursive: true });
   const browser = await chromium.launch({
     headless: true,

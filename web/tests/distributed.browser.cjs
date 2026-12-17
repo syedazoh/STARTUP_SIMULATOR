@@ -1,6 +1,6 @@
 // UI acceptance uses explicit local identity/mocked-Mongo fixture.
 // Actual process/Mongo evidence is separately tested by backend integration tests.
-const {chromium}=require('playwright');const assert=require('node:assert/strict');const fs=require('node:fs');
+const {chromium}=require('playwright');const assert=require('node:assert/strict');const fs=require('node:fs');const os=require('node:os');const path=require('node:path');
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,headless:true,args:['--no-sandbox']});
  try {
@@ -17,7 +17,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
   await page.getByRole('button',{name:'Create campaign for owner review'}).click();await page.getByText('Campaign: pending_approval',{exact:false}).waitFor();await page.getByRole('link',{name:'Review campaign in command center'}).click();
   await page.getByRole('button',{name:'Review owner decision'}).first().click();await page.getByRole('button',{name:'Approve and execute'}).click();await page.getByText('Approval processed.',{exact:false}).waitFor();await page.goto(url);await page.getByText('Campaign: executed',{exact:false}).waitFor();
   for(const width of [320,768,1440]){await page.setViewportSize({width,height:1000});assert.ok(await page.evaluate('document.documentElement.scrollWidth<=innerWidth'),`overflow ${width}`)}
-  await page.screenshot({path:'/tmp/fyp-distributed-ui.png',fullPage:true});assert.deepEqual(errors,[]);
+  await page.screenshot({path:path.join(os.tmpdir(),'fyp-distributed-ui.png'),fullPage:true});assert.deepEqual(errors,[]);
   console.log('Seven saved role outputs, abstention, JSON/CSV download, owner approval/execution/report, reload and mobile passed (local fixtures).');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

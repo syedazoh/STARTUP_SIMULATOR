@@ -21,14 +21,11 @@ from ..models.action_schemas import validate_action
 from ..models.business_schemas import BusinessOut
 from .audit import record_audit
 from .persistence import record_decision, snapshot_agents
-from .social import post_to_instagram
 
 # Maps an action_type to the one payload field the auto-approval threshold is
 # checked against. Mirrors the "one dominant scalar per request" shape
 # AgentPolicyIn already relies on (see policy_schemas.py) — unknown
-# action_types simply never qualify for auto-approval. instagram_post has no
-# entry on purpose: a social post has no numeric scalar to threshold against,
-# so it always lands in pending_approval regardless of the agent's mode.
+# action_types simply never qualify for auto-approval.
 DOMINANT_SCALAR_FIELD = {
     "budget_request": "amount",
     "campaign_launch": "requested_budget",
@@ -36,12 +33,9 @@ DOMINANT_SCALAR_FIELD = {
     "resource_request": "quantity",
 }
 
-# action_types that route through a dedicated handler. Social posting is
-# simulated only; no external provider or credential is used.
-EXTERNAL_ACTION_HANDLERS = {
-    "instagram_post": post_to_instagram,
-    "reel_request": post_to_instagram,
-}
+# action_types that route through a dedicated handler. Simulation only;
+# no external social publishing or credential vault is active.
+EXTERNAL_ACTION_HANDLERS: Dict[str, Any] = {}
 
 
 async def _get_mode(db, business_id: str, agent: str) -> Dict[str, Any]:
@@ -137,7 +131,7 @@ async def create_task(
         "agent": agent,
         "action_type": action_type,
         "payload": payload,
-        "requires_asset": requires_asset or action_type == "reel_request",
+        "requires_asset": requires_asset,
         "asset_id": None,
         "status": "pending_ceo_review",
         "ceo_authorized": False,

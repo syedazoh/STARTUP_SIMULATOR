@@ -48,7 +48,6 @@ def test_launch_approval_results_and_baseline(accounts, monkeypatch):
     async def forbidden(*args, **kwargs):
         raise AssertionError("Live execution called")
 
-    monkeypatch.setattr("app.services.social.post_to_instagram", forbidden)
     monkeypatch.setattr(
         "app.orchestration.registry.AgentRegistry.get_or_create", forbidden
     )

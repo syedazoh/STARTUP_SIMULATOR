@@ -1,7 +1,7 @@
-"""Test the media asset (requires_asset) task path: reel_request lands
+"""Test the media asset (requires_asset) task path: an asset-requiring task lands
 awaiting_asset, upload triggers an automated review, and the verdict decides
 whether the task clears into the approval queue or bounces back for a
-reshoot (Phase 4 addendum)."""
+reshoot."""
 
 import shutil
 import io
@@ -50,15 +50,24 @@ def _create_business(client, headers, **overrides):
 
 
 def _request_reel(client, headers, business_id):
-    response = client.post(
-        f"/api/businesses/{business_id}/agents/marketing/actions/reel-request",
-        json={
-            "campaign_name": "Summer Launch",
-            "brief": "upbeat, 15s, product in hand",
-        },
-        headers=headers,
-    )
-    return response.json()["id"]
+    from app.api.routes.businesses import _to_business_out
+    from app.services.tasks import create_task
+
+    async def make():
+        db = app.state.db
+        biz = _to_business_out(await db["businesses"].find_one({"business_id": business_id}))
+        return await create_task(
+            db,
+            app.state.agent_registry,
+            biz,
+            "marketing",
+            "campaign_launch",
+            {"campaign_name": "Summer Launch", "requested_budget": 100},
+            requires_asset=True,
+        )
+
+    task = client.portal.call(make)
+    return task["task_id"]
 
 
 class TestReelRequestCreatesAwaitingAsset:
@@ -66,14 +75,11 @@ class TestReelRequestCreatesAwaitingAsset:
         headers = _auth_headers(client, "asset1@example.com")
         business_id = _create_business(client, headers)
 
-        response = client.post(
-            f"/api/businesses/{business_id}/agents/marketing/actions/reel-request",
-            json={"campaign_name": "Summer Launch", "brief": "upbeat, 15s"},
-            headers=headers,
-        )
-        assert response.status_code == 200
-        assert response.json()["status"] == "awaiting_asset"
-        assert response.json()["requires_asset"] is True
+        task_id = _request_reel(client, headers, business_id)
+        tasks = client.get(f"/api/businesses/{business_id}/tasks", headers=headers).json()
+        task = next(t for t in tasks if t["id"] == task_id)
+        assert task["status"] == "awaiting_asset"
+        assert task["requires_asset"] is True
 
 
 class TestUploadApproved:
@@ -103,11 +109,6 @@ class TestUploadApproved:
     def test_approved_task_can_then_be_approved_and_executes(self, client):
         headers = _auth_headers(client, "asset3@example.com")
         business_id = _create_business(client, headers)
-        client.post(
-            f"/api/businesses/{business_id}/credentials/instagram/connect",
-            json={"access_token": "ig-token", "scopes": []},
-            headers=headers,
-        )
         task_id = _request_reel(client, headers, business_id)
         client.post(
             f"/api/tasks/{task_id}/assets",
@@ -119,9 +120,6 @@ class TestUploadApproved:
         response = client.post(f"/api/tasks/{task_id}/approve", headers=headers)
         assert response.status_code == 200
         assert response.json()["status"] == "executed"
-        assert response.json()["result"]["status"] == "simulated"
-        assert response.json()["result"]["mode"] == "simulation"
-        assert response.json()["result"]["published"] is False
 
 
 class TestUploadRejectedOrReshoot:

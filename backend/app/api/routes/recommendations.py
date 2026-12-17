@@ -1,4 +1,6 @@
-from fastapi import APIRouter,Depends,Request
+from typing import Literal
+from fastapi import APIRouter,Depends,Query,Request
+from fastapi.responses import Response
 from ..deps import get_owned_business
 from ...models.business_schemas import BusinessOut
 from ...models.recommendation_schemas import RecommendationIn,RecommendationDecision,RecommendationRevision
@@ -14,3 +16,8 @@ async def create(payload:RecommendationIn,request:Request,business:BusinessOut=D
 async def decide(plan_id:str,payload:RecommendationDecision,request:Request,business:BusinessOut=Depends(get_owned_business)):return await recommendations.decide(request.app.state.db,request.app.state.agent_registry,business,plan_id,payload)
 @router.put('/{plan_id}',dependencies=[limit])
 async def revise(plan_id:str,payload:RecommendationRevision,request:Request,business:BusinessOut=Depends(get_owned_business)):return await recommendations.revise(request.app.state.db,request.app.state.agent_registry,business,plan_id,payload)
+@router.get('/{plan_id}/post-pack')
+async def download_post_pack(plan_id:str,request:Request,format:Literal['md','json','txt']=Query('md'),business:BusinessOut=Depends(get_owned_business)):
+    doc=await recommendations.get(request.app.state.db,business,plan_id)
+    body,media_type,filename=recommendations.format_post_pack(doc,format)
+    return Response(content=body,media_type=media_type,headers={'Content-Disposition':f'attachment; filename="{filename}"','Cache-Control':'no-store'})

@@ -38,11 +38,6 @@ def available(account):
 
 
 def entry(account, kind, value, task_id=None, event_id=None):
-    if len(account["entries"]) >= MAX_JOURNAL_ENTRIES:
-        raise HTTPException(
-            status_code=409,
-            detail="Financial journal capacity reached; archive before continuing",
-        )
     account["entries"].append(
         {
             "id": str(uuid4()),
@@ -96,6 +91,11 @@ async def mutate(db, business, runtime, change):
         ):
             raise RuntimeError("Invalid financial state")
         new["version"] = old["version"] + 1
+        archived_entries = []
+        if len(new["entries"]) >= MAX_JOURNAL_ENTRIES:
+            keep_recent = max(1, min(1000, MAX_JOURNAL_ENTRIES // 2))
+            archived_entries = new["entries"][:-keep_recent]
+            new["entries"] = new["entries"][-keep_recent:]
         update = {key: value for key, value in new.items() if key != "_id"}
         result = await db["financial_accounts"].find_one_and_update(
             {"_id": business.id, "version": old["version"]},
@@ -103,6 +103,17 @@ async def mutate(db, business, runtime, change):
             return_document=ReturnDocument.AFTER,
         )
         if result is not None:
+            if archived_entries:
+                await db["financial_journal_archives"].insert_one(
+                    {
+                        "_id": f"{business.id}:v{new['version']}",
+                        "business_id": business.id,
+                        "account_version": new["version"],
+                        "archived_at": datetime.now(timezone.utc),
+                        "entry_count": len(archived_entries),
+                        "entries": archived_entries,
+                    }
+                )
             return result
     raise HTTPException(
         status_code=409, detail="Financial state changed; retry the request"
@@ -220,6 +231,14 @@ async def release_allocation(db, business, runtime, task_id):
 
 
 async def credit(db, business, runtime, value, event_id):
+    if event_id is not None:
+        archived = await find_one(
+            db["financial_journal_archives"],
+            {"business_id": business.id, "entries.event_id": event_id},
+        )
+        if archived is not None:
+            return await account_for(db, business, runtime)
+
     def change(a):
         if any(item.get("event_id") == event_id for item in a["entries"]):
             return False

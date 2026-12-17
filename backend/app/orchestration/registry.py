@@ -126,6 +126,10 @@ class AgentRegistry:
                 )
             return self._runtimes[business.id]
 
+    async def invalidate(self, business_id: str) -> None:
+        async with self._creation_lock:
+            self._runtimes.pop(business_id, None)
+
     async def _rehydrate_from_snapshots(
         self, business_id: str, agent_manager: AgentManager
     ) -> None:
