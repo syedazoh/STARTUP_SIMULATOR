@@ -394,3 +394,14 @@ Files changed:
 Verification:
 - Playwright E2E against `next start` (`127.0.0.1:3000`, `APP_URL=http://127.0.0.1:3000`, `CLASSIC_APP_URL=http://127.0.0.1:5173`), `workspace_browser_fixture.py` (`127.0.0.1:8001`, `BACKGROUND_JOBS_ENABLED=true`), and Vite (`127.0.0.1:5173`, `VITE_MAIN_APP_URL=http://127.0.0.1:3000`): all 5 specs passed (`post-pack.browser.cjs`, `workspace.browser.cjs`, `distributed.browser.cjs`, `automation.browser.cjs`, `legacy-reviews.browser.cjs`).
 - Backend `pytest backend/tests/test_distributed.py -q` (9/9 passed), full offline suite (`HF_HUB_OFFLINE=1 pytest backend/tests -q`: 528 passed, 4 skipped due to stopped Docker Desktop/MongoDB), `flake8 backend/app --select=E9,F63,F7,F82`, and `git diff --check` passed.
+
+
+## 2026-12-17 — Executive Studio UI/UX & Figma Design System Enhancement
+- **Figma Design Artifact**: Created Figma file `ZPVO5EPA9MbOcQlPhaOKHa` (*ASim — Executive Studio & Command Center*) with 13 design-token variables, 4 key screens (`01 · Command Center — Executive Studio`, `02 · 3D Boardroom & Agent Inspector`, `03 · Auth, Email Verification & Setup Wizard`, `04 · Content Hub & Admin Console`), and an `OPACITY` keyframe pulse on `LiveEventDot` (`2:43`) via `figma-use` and `figma-use-motion`.
+- **Preserved Theme & Contracts**: Preserved the existing Executive Studio purple/obsidian/warm-beige palette (`#0d0b12`, `#15111d`, `#21192b`, `#a47deb`, `#e6d6ba`, `#f0e9df`) and all FastAPI/Next.js/Vite routes, server actions, and API contracts. Isolated preview KPIs and 1-click setup presets behind `MOCK_DATA` adapters (`web/lib/mock-simulation-data.ts`, `frontend/src/data/mockSimulationData.js`).
+- **UI/UX Enhancements**:
+  - Added self-hosted `Space Grotesk`, `Inter`, and `JetBrains Mono` (`next/font/google` in `web/app/layout.tsx` to satisfy `'self'` CSP; Google Fonts in `frontend/index.html`) plus glassmorphism, semantic status pills (`emerald`, `amber`, `rose`, `cyan`), shimmer skeleton, `tabular-nums`, and `prefers-reduced-motion` guards in `web/app/globals.css` and `frontend/src/theme/night-studio.css`.
+  - Added a 5-card Hero KPI strip with SVG sparklines and a pinned Pending Approvals banner to `web/app/workspace/[businessId]/command-center.tsx`, plus a 3-card preview KPI strip in `frontend/src/pages/Dashboard.jsx`.
+  - Added a `3D Boardroom` / `2D Timeline` view toggle fallback in `web/components/studio/studio.tsx` and `frontend/src/pages/Boardroom.jsx`.
+  - Added a live password strength meter to `web/app/signup/signup-form.tsx`, a `/verify-email` status/countdown screen (`web/app/verify-email/page.tsx`, `verify-email-client.tsx`), and 1-click presets (`SaaS B2B`, `FinTech`, `E-Commerce`) in `web/app/workspace/create-business.tsx`.
+- **Verification**: `web/` 43/43 tests, `tsc --noEmit`, and `next build` passed. `frontend/` verification results recorded in final report. No autonomous commit, push, or deploy performed.

@@ -58,3 +58,29 @@ h1, h2, h3, .hq-kpi-value, .metric strong {
     transition-duration: 0.01ms !important;
   }
 }
+
+.hq-kpi-preview-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 14px 0 20px;
+}
+.hq-kpi-preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hq-kpi-preview-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hq-kpi-delta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+}

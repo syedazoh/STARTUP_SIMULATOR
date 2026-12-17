@@ -16,6 +16,7 @@ import { EXECUTIVES } from '../components/boardroom/Boardroom3D'
 import { getLatestMessage } from '../components/boardroom/eventRoutes'
 import { toChartData } from '../utils/chartData'
 import useVisiblePolling from '../hooks/useVisiblePolling'
+import { MOCK_DATA } from '../data/mockSimulationData'
 import '../components/boardroom/boardroom.css'
 import './dashboard.css'
 
@@ -69,6 +70,27 @@ export default function Dashboard(){
      <div className="hq-kpi"><span>AGENTS CONNECTED</span><strong>{agentLoad==='succeeded'?Object.keys(statuses).filter(role=>EXECUTIVES.some(agent=>agent.id===role)).length:'—'} <small>/ 5</small></strong><small>From backend snapshot</small></div>
      <div className="hq-kpi"><span>OWNER REVIEWS</span><strong>{display(tasks.length)}</strong><small>Tasks awaiting action</small></div>
      <div className="hq-kpi"><span>RECORDED EVENTS</span><strong>{eventLoad==='succeeded'?display(events.length):'—'}</strong><small>Most recent 100 in memory</small></div>
+   </div>
+   <div className="hq-kpi-preview-strip" aria-label="Simulation preview metrics">
+     {MOCK_DATA.kpiPreviews.map((kpi) => {
+       const min = Math.min(...kpi.sparkline)
+       const max = Math.max(...kpi.sparkline)
+       const span = max - min || 1
+       const pts = kpi.sparkline.map((v, i) => `${((i / Math.max(1, kpi.sparkline.length - 1)) * 84).toFixed(1)},${(20 - ((v - min) / span) * 16).toFixed(1)}`).join(' ')
+       const stroke = kpi.tone === 'emerald' ? '#10b981' : kpi.tone === 'cyan' ? '#06b6d4' : '#a47deb'
+       return (
+         <article key={kpi.id} className="hq-kpi hq-kpi-preview-card">
+           <div className="hq-kpi-preview-top">
+             <span>{kpi.label}</span>
+             <span className="hq-kpi-delta">{kpi.delta}</span>
+           </div>
+           <strong>{kpi.value}</strong>
+           <svg width="84" height="22" viewBox="0 0 84 22" aria-hidden="true">
+             <polyline fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={pts} />
+           </svg>
+         </article>
+       )
+     })}
    </div>
    <TaskCharts records={chartTasks} businessId={businessId} error={taskChartError}/>
    <section className="hq-analytics"><div className="hq-section-header"><div><span className="hq-kicker">SIMULATION TELEMETRY</span><h2>Business performance</h2></div><span className="hq-quiet-badge">From agent history</span></div>{metricError&&<p className="hq-alert">Could not retrieve one or more business metrics.</p>}
