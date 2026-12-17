@@ -405,3 +405,8 @@ Verification:
   - Added a `3D Boardroom` / `2D Timeline` view toggle fallback in `web/components/studio/studio.tsx` and `frontend/src/pages/Boardroom.jsx`.
   - Added a live password strength meter to `web/app/signup/signup-form.tsx`, a `/verify-email` status/countdown screen (`web/app/verify-email/page.tsx`, `verify-email-client.tsx`), and 1-click presets (`SaaS B2B`, `FinTech`, `E-Commerce`) in `web/app/workspace/create-business.tsx`.
 - **Verification**: `web/` 43/43 tests, `tsc --noEmit`, and `next build` passed. `frontend/` verification results recorded in final report. No autonomous commit, push, or deploy performed.
+
+### Landing Page Playable Showcase Addition (2026-12-17)
+- Added `frontend/src/landing/PlayableSimShowcase.jsx` and `frontend/src/landing/playable-showcase.css` integrated into shared `frontend/src/landing/LandingExperience.jsx` (used by both Next.js `/` and Vite `/`).
+- Implemented: `LivingStartupLoop` animated SVG node-flow grid (`01 IDEA -> 05 SCALE`), `PlayableHeroHud` (Cash/Users/Morale + sparkline + `Hire Engineer` and `Launch on Product Hunt` interactive preview buttons), `InteractiveBentoGrid` with cursor spotlight and HR/Runway/Market Event micro-mechanics, `EndgameDivider` hockey-stick curve scrubber, `EndgameOutcomeControl` (`IPO Exit` vs `Crash & Pivot` toggle + telemetry bar), and `StageIndicatorRail`.
+- Preserved all existing landing selectors, navigation, and Executive Studio `#0d0b12` / `#a47deb` / `#e6d6ba` palette.
