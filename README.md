@@ -2,6 +2,12 @@
 
 # Startup Simulator - Multi-Agent AI-powered Business Simulation Platform
 
+## Current runtime configuration — December 2026
+
+- **AI provider (Gemini-only):** Groq (`GROQ_API_KEY` / `langchain-groq`) has been removed. Configure `GEMINI_API_KEY` and `GEMINI_MODEL=gemini-4-hydrogen` in `backend/.env` (native Uvicorn) or `docker/.env` (Docker Compose). Verify with `GET http://127.0.0.1:8000/health` (expect `"ai_configured": true, "ai_provider": "gemini"`) or run `python ../scripts/check_ai.py` from `backend/`.
+- **Simulation-only social & financial workflows:** Live Instagram publishing and external social/bank credential integrations have been removed. Marketing generates downloadable post ideas and post packs (`.md`/`.json`/`.txt`) for manual publishing, and financial balances/transactions are purely simulated.
+- **Executive Studio UI & playable landing page:** Both Next.js (`http://localhost:3000`) and Vite (`http://localhost:5173`) preserve the dark purple/obsidian/warm-beige Executive Studio theme and include the interactive playable landing page showcase, Command Center Hero KPI strip, 1-click startup presets, `/verify-email` flow, and 3D Boardroom with a 2D Timeline fallback.
+
 ## FYP release verification — 24 November 2026
 
 The [implementation matrix](docs/FYP_IMPLEMENTATION_MATRIX.md) distinguishes source, local tests and unverified live requirements. The dependency-ordered [plan](tasks/plan.md) targets submission on 30 November; it is not a completion guarantee. No proposal PDF is present in this checkout.
@@ -25,9 +31,9 @@ Plan: [automation and knowledge](docs/AUTOMATION_KNOWLEDGE_PLAN.md). In Next.js,
 | Advanced document RAG | Heading/overlap chunks, source/version/department metadata, BM25+dense reciprocal-rank fusion, cached CrossEncoder reranking, strict evidence prompt, exact-quote checks and abstention | Markdown/text only, separate from Chroma decision memory. Visible lexical/extractive fallback when models are unavailable. Citation checks do not establish semantic entailment. |
 | Planner evidence | CEO draft planning retrieves CEO-authorized documents | Documents never grant approval or override live ledger/status APIs. Department-scoped evidence is exposed through MCP; automatic consumption across every agent is not implemented. |
 
-### Live delivery status — reviewed 17 November
+### Live delivery status — updated December 2026
 
-Business email/Resend and calendar integrations are **not implemented**. Instagram has a partial approved-task adapter, not verified end-to-end live publishing: media input/processing and published-ID receipts are incomplete, and debug test tokens simulate `posted`. Successful CI validates the implemented/tested flows; it does not establish real email delivery or social publication. The durable worker excludes external publishing/email actions. See [live integration review and remaining work](docs/LIVE_INTEGRATION_REVIEW.md).
+Business email/Resend and calendar integrations are **not implemented**. Live Instagram publishing and external social credential endpoints have been removed; the platform is strictly simulation-only for social media (generating downloadable post ideas and `.md`/`.json`/`.txt` post packs for manual publishing) and finance (simulated ledger balances and transactions with no real bank details). The durable worker executes internal simulation work only. See [live integration review](docs/LIVE_INTEGRATION_REVIEW.md) for historical context.
 
 ### Local setup — Windows Git Bash
 
@@ -39,7 +45,10 @@ Keep existing `.env` files; do not overwrite configured secrets. Python 3.11 is 
 source .venv/Scripts/activate
 cd backend
 python -m pip install -r requirements.txt
-# Edit backend/.env: BACKGROUND_JOBS_ENABLED=True
+# Edit backend/.env:
+#   GEMINI_API_KEY=<your Google AI Studio key>
+#   GEMINI_MODEL=gemini-4-hydrogen
+#   BACKGROUND_JOBS_ENABLED=True
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
@@ -260,7 +269,8 @@ Open `http://localhost:3000`. Optional retained classic tools: run `npm run dev`
 #### Option 2: Docker Compose
 
 ```bash
-# From the repository root, create docker/.env from docker/.env.example first.
+# From the repository root, create docker/.env from docker/.env.example first
+# and set GEMINI_API_KEY=<your Google AI Studio key> and GEMINI_MODEL=gemini-4-hydrogen.
 docker compose --env-file docker/.env -f docker/docker-compose.yml up --build --renew-anon-volumes
 ```
 

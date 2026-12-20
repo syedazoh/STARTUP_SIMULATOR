@@ -422,3 +422,8 @@ Verification:
 - Removed `langchain-groq` and `groq` dependencies from `backend/requirements.txt` and removed `GROQ_API_KEY`, `GROQ_MODEL`, and `AI_PROVIDER` from `backend/app/config.py`, `docker/docker-compose.yml`, `docker-compose.next.yml`, `docker-compose.prod.yml`, `backend/.env.example`, `docker/.env.example`, `.github/workflows/docker-wiring.yml`, `scripts/smoke_next_release.py`, and `backend/tests/integration/test_distributed_processes.py`.
 - Simplified `backend/app/core/llm.py` to Gemini-only (`google-genai==3.11.1`, default `gemini-4-hydrogen`, `retry_options={"attempts": 1}`, `timeout=20_000` ms) while keeping `get_groq_llm` and `ManagedLLM` as thin backwards-compatible aliases for untouched callers/tests.
 - Updated `backend/app/main.py`, `backend/app/rag/embeddings.py`, `scripts/check_ai.py`, `backend/tests/conftest.py`, `backend/tests/workspace_browser_fixture.py`, `backend/tests/test_gemini_llm.py`, `backend/tests/test_ai_diagnostics.py`, `backend/tests/test_service_wiring.py`, and `backend/tests/test_four_fixes.py`.
+
+### Documentation Sync — README.md & AI Troubleshooting (2026-12-20)
+- Updated `README.md` with the current Gemini-only runtime configuration (`GEMINI_API_KEY`, `GEMINI_MODEL=gemini-4-hydrogen`), removal of live Instagram/external credential endpoints in favor of downloadable simulated post packs and simulated ledger balances, and the Executive Studio / playable landing page overview.
+- Rewrote `docs/AI_TROUBLESHOOTING.md` for the Gemini-only `google-genai` Interactions API setup, error codes, and Docker/native commands.
+- Documentation-only change; no behavioral regression test required.
