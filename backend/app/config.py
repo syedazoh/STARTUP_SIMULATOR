@@ -46,6 +46,9 @@ class Settings(BaseSettings):
 
     openai_api_key: Optional[str] = None
     image_model: str = 'gpt-image-1'
+    ai_provider: str = "auto"
+    gemini_api_key: Optional[str] = None
+    gemini_model: str = "gemini-4-hydrogen"
     groq_api_key: Optional[str] = None
     groq_model: str = "openai/gpt-oss-120b"
     ai_min_request_interval_seconds: float = Field(default=2.0, ge=0, le=60, allow_inf_nan=False)
@@ -80,6 +83,14 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
         return value
+
+    @field_validator("ai_provider", mode="before")
+    @classmethod
+    def _normalize_ai_provider(cls, value):
+        normalized = str(value or "auto").strip().lower()
+        if normalized not in {"auto", "gemini", "groq"}:
+            raise ValueError("AI_PROVIDER must be one of: auto, gemini, groq")
+        return normalized
 
     @model_validator(mode="after")
     def _reject_default_secrets_in_production(self) -> "Settings":

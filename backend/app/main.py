@@ -191,14 +191,15 @@ def read_root():
 @app.get("/api/health")
 @app.get("/health")
 async def health_check():
+    from .core.llm import active_ai_provider, is_ai_configured
+
     mongo_ok = await ping_mongo()
     return {
         "status": "healthy" if mongo_ok else "degraded",
         "service": "startup-simulator-backend",
         "mongo": "connected" if mongo_ok else "unavailable",
-        "ai_configured": bool(
-            settings.groq_api_key and settings.groq_api_key != "your-groq-api-key"
-        ),
+        "ai_configured": is_ai_configured(),
+        "ai_provider": active_ai_provider(),
     }
 
 

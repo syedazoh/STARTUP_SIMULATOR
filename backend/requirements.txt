@@ -33,3 +33,4 @@ transformers==5.14.1
 
 mcp==1.29.0
 redis==6.4.0
+google-genai==3.11.1

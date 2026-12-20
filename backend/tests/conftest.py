@@ -35,3 +35,4 @@ def offline_llm(monkeypatch):
             raise RuntimeError("External LLM calls are disabled in tests")
 
     monkeypatch.setattr("app.core.llm._cached_groq_llm", lambda *args: UnavailableModel())
+    monkeypatch.setattr("app.core.llm._cached_gemini_llm", lambda *args: UnavailableModel())

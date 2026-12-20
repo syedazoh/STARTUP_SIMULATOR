@@ -27,6 +27,9 @@ PROVIDER_CODES = frozenset({
     "json_validate_failed", "context_length_exceeded", "invalid_api_key",
     "rate_limit_exceeded", "invalid_request_error", "invalid_value",
     "unsupported_parameter", "unsupported_value",
+    "UNAUTHENTICATED", "PERMISSION_DENIED", "NOT_FOUND",
+    "RESOURCE_EXHAUSTED", "INVALID_ARGUMENT", "FAILED_PRECONDITION",
+    "API_KEY_INVALID",
 })
 PROVIDER_PARAMS = frozenset({
     "messages", "response_format", "response_format.json_schema", "tools",
@@ -34,14 +37,46 @@ PROVIDER_PARAMS = frozenset({
 })
 
 
+def _error_status_code(error):
+    status = getattr(error, "status_code", None)
+    if isinstance(status, int):
+        return status
+    code = getattr(error, "code", None)
+    return code if isinstance(code, int) else None
+
+
 def safe_provider_details(error):
     body = getattr(error, "body", None)
     detail = body.get("error", body) if isinstance(body, dict) else {}
     if not isinstance(detail, dict):
-        return None, None
+        detail = {}
     code, param = detail.get("code"), detail.get("param")
+    if not isinstance(code, str) or code not in PROVIDER_CODES:
+        code = None
+        for candidate in (
+            detail.get("status"),
+            getattr(error, "status", None),
+        ):
+            if isinstance(candidate, str) and candidate in PROVIDER_CODES:
+                code = candidate
+                break
+        if code is None:
+            details_attr = getattr(error, "details", None)
+            if isinstance(details_attr, dict):
+                err_obj = details_attr.get("error", details_attr)
+                if isinstance(err_obj, dict):
+                    status_val = err_obj.get("status")
+                    if isinstance(status_val, str) and status_val in PROVIDER_CODES:
+                        code = status_val
+                    else:
+                        for entry in err_obj.get("details", []) or []:
+                            if isinstance(entry, dict):
+                                reason = entry.get("reason")
+                                if isinstance(reason, str) and reason in PROVIDER_CODES:
+                                    code = reason
+                                    break
     return (
-        code if isinstance(code, str) and code in PROVIDER_CODES else None,
+        code,
         param if isinstance(param, str) and param in PROVIDER_PARAMS else None,
     )
 
@@ -91,23 +126,31 @@ MESSAGES = {
 def classify_llm_error(error: Exception) -> LLMFailure:
     if isinstance(error, LLMCallFailed):
         return error.failure
-    status = getattr(error, "status_code", None)
+    status = _error_status_code(error)
     provider_code, _ = safe_provider_details(error)
     if isinstance(error, LLMNotConfiguredError):
         code = "not_configured"
-    elif provider_code in ("model_decommissioned", "model_not_found") or status == 404:
+    elif provider_code in ("model_decommissioned", "model_not_found", "NOT_FOUND") or status == 404:
         code = "model_unavailable"
-    elif status == 401 or type(error).__name__ == "AuthenticationError":
+    elif (
+        status == 401
+        or type(error).__name__ == "AuthenticationError"
+        or provider_code in ("UNAUTHENTICATED", "API_KEY_INVALID")
+    ):
         code = "authentication"
-    elif status == 403:
+    elif status == 403 or provider_code == "PERMISSION_DENIED":
         code = "permission_denied"
-    elif status == 429 or type(error).__name__ == "RateLimitError":
+    elif (
+        status == 429
+        or type(error).__name__ == "RateLimitError"
+        or provider_code == "RESOURCE_EXHAUSTED"
+    ):
         code = "rate_limit"
     elif provider_code == "context_length_exceeded":
         code = "context_length"
     elif provider_code in ("tool_use_failed", "json_validate_failed"):
         code = "structured_output"
-    elif status == 400:
+    elif status == 400 or provider_code in ("INVALID_ARGUMENT", "FAILED_PRECONDITION"):
         code = "invalid_request"
     elif isinstance(error, (ConnectionError, TimeoutError)) or type(error).__name__ in (
         "APIConnectionError", "APITimeoutError",
@@ -133,7 +176,7 @@ class LLMCallFailed(RuntimeError):
     def __init__(self, error):
         super().__init__("AI request did not complete successfully")
         self.failure = classify_llm_error(error)
-        self.status_code = getattr(error, "status_code", None)
+        self.status_code = _error_status_code(error)
         code, param = safe_provider_details(error)
         self.body = {"error": {"code": code, "param": param}}
         self.retry_after_seconds = retry_after_seconds(error)
@@ -141,11 +184,11 @@ class LLMCallFailed(RuntimeError):
 
 def report_llm_failure(operation: str, error: Exception) -> LLMFailure:
     failure = classify_llm_error(error)
-    status = getattr(error, "status_code", None)
+    status = _error_status_code(error)
     provider_code, param = safe_provider_details(error)
     logger.warning(
         "AI operation=%s failed category=%s status=%s type=%s provider_code=%s param=%s",
-        operation, failure.code, status if isinstance(status, int) else None,
+        operation, failure.code, status,
         type(error).__name__, provider_code, param,
     )
     return failure

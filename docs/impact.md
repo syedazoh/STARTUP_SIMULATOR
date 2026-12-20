@@ -410,3 +410,10 @@ Verification:
 - Added `frontend/src/landing/PlayableSimShowcase.jsx` and `frontend/src/landing/playable-showcase.css` integrated into shared `frontend/src/landing/LandingExperience.jsx` (used by both Next.js `/` and Vite `/`).
 - Implemented: `LivingStartupLoop` animated SVG node-flow grid (`01 IDEA -> 05 SCALE`), `PlayableHeroHud` (Cash/Users/Morale + sparkline + `Hire Engineer` and `Launch on Product Hunt` interactive preview buttons), `InteractiveBentoGrid` with cursor spotlight and HR/Runway/Market Event micro-mechanics, `EndgameDivider` hockey-stick curve scrubber, `EndgameOutcomeControl` (`IPO Exit` vs `Crash & Pivot` toggle + telemetry bar), and `StageIndicatorRail`.
 - Preserved all existing landing selectors, navigation, and Executive Studio `#0d0b12` / `#a47deb` / `#e6d6ba` palette.
+
+### Gemini API Provider Support (2026-12-17)
+- Added `google-genai==3.11.1` to `backend/requirements.txt` and added `AI_PROVIDER` (`auto` / `gemini` / `groq`), `GEMINI_API_KEY`, and `GEMINI_MODEL` (default `gemini-4-hydrogen`) to `backend/app/config.py`, `docker/docker-compose.yml`, `backend/.env.example`, and `docker/.env.example`.
+- Implemented `GeminiManagedLLM` and `GeminiStructuredResponse` in `backend/app/core/llm.py` using `client.aio.interactions.create` (`store=False`, `generation_config={"thinking_level": "low"}`, JSON Schema `response_format`, `BUSINESS_SCOPE_POLICY`, and shared `request_gate` throttling) while keeping `get_groq_llm` as a backwards-compatible alias.
+- Updated `backend/app/core/llm_errors.py` for Gemini `APIError` status codes/status strings (`UNAUTHENTICATED`, `API_KEY_INVALID`, `PERMISSION_DENIED`, `NOT_FOUND`, `RESOURCE_EXHAUSTED`, `INVALID_ARGUMENT`, `FAILED_PRECONDITION`) without exposing prompts or keys.
+- Updated `/health` and `/api/health` (`ai_configured` + `ai_provider`) in `backend/app/main.py` and updated `scripts/check_ai.py`.
+- Added regression tests in `backend/tests/test_gemini_llm.py` and updated `backend/tests/conftest.py` (`offline_llm` fixture) to isolate Gemini calls during offline tests.
