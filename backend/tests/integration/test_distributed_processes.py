@@ -38,7 +38,7 @@ def test_http_scenario_across_actual_role_processes_and_crash(tmp_path):
         port = port_socket.getsockname()[1]
     env = {**os.environ, 'PYTHONPATH': str(root), 'MONGODB_URL': uri,
         'MONGODB_DB_NAME': name, 'BACKGROUND_JOBS_ENABLED': 'True', 'DEBUG': 'True',
-        'GROQ_API_KEY': '', 'RAG_DENSE_ENABLED': 'False', 'RAG_RERANKER_ENABLED': 'False',
+        'GEMINI_API_KEY': '', 'RAG_DENSE_ENABLED': 'False', 'RAG_RERANKER_ENABLED': 'False',
         'CHROMA_PERSIST_DIR': str(tmp_path / 'chroma'), 'HF_HUB_OFFLINE': '1'}
     log = (tmp_path / 'api.log').open('w')
     api = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'app.main:app',

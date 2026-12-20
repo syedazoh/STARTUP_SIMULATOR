@@ -22,12 +22,6 @@ _ALLOWED_GEMINI_MODELS = {
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
 }
-_ALLOWED_GROQ_MODELS = {
-    "openai/gpt-oss-120b",
-    "openai/gpt-oss-20b",
-    "llama-3.3-70b-versatile",
-    "qwen/qwen3.8-27b",
-}
 
 
 async def check():
@@ -42,15 +36,8 @@ async def check():
             if model in _ALLOWED_GEMINI_MODELS
             else "Model: custom Gemini model (inspect GEMINI_MODEL locally)"
         )
-    elif provider == "groq":
-        model = settings.groq_model
-        print(
-            f"Model: {model}"
-            if model in _ALLOWED_GROQ_MODELS
-            else "Model: custom model (inspect GROQ_MODEL locally)"
-        )
     else:
-        print("Model: unconfigured (set GEMINI_API_KEY or GROQ_API_KEY)")
+        print("Model: unconfigured (set GEMINI_API_KEY)")
     try:
         result = await asyncio.wait_for(
             get_groq_llm()

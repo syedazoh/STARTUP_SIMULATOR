@@ -35,36 +35,21 @@ class GeminiSdkError(Exception):
 
 
 def test_provider_selection_and_is_ai_configured(monkeypatch):
-    monkeypatch.setattr(settings, "ai_provider", "auto")
     monkeypatch.setattr(settings, "gemini_api_key", None)
-    monkeypatch.setattr(settings, "groq_api_key", None)
     assert active_ai_provider() is None
     assert is_ai_configured() is False
     assert isinstance(get_groq_llm(), UnconfiguredLLM)
 
     monkeypatch.setattr(settings, "gemini_api_key", "your-gemini-api-key")
-    monkeypatch.setattr(settings, "groq_api_key", "your-groq-api-key")
-    assert active_ai_provider() is None
-    assert is_ai_configured() is False
-
-    # Gemini is preferred in auto mode when configured
-    monkeypatch.setattr(settings, "gemini_api_key", "AIzaFakeGeminiKeyForUnitTest")
-    monkeypatch.setattr(settings, "groq_api_key", "gsk_FakeGroqKeyForUnitTest")
-    assert active_ai_provider() == "gemini"
-    assert is_ai_configured() is True
-
-    # Explicit groq override selects Groq when both exist
-    monkeypatch.setattr(settings, "ai_provider", "groq")
-    assert active_ai_provider() == "groq"
-    # offline_llm fixture blocks live Groq/Gemini clients inside pytest
-    assert type(get_groq_llm()).__name__ == "UnavailableModel"
-
-    # Explicit gemini override when only Groq is set reports unconfigured
-    monkeypatch.setattr(settings, "ai_provider", "gemini")
-    monkeypatch.setattr(settings, "gemini_api_key", None)
     assert active_ai_provider() is None
     assert is_ai_configured() is False
     assert isinstance(get_groq_llm(), UnconfiguredLLM)
+
+    monkeypatch.setattr(settings, "gemini_api_key", "AIzaFakeGeminiKeyForUnitTest")
+    assert active_ai_provider() == "gemini"
+    assert is_ai_configured() is True
+    # offline_llm fixture blocks live Gemini clients inside pytest
+    assert type(get_groq_llm()).__name__ == "UnavailableModel"
 
 
 def test_gemini_structured_output_uses_interactions_api_without_temperature():
@@ -149,9 +134,7 @@ def test_health_endpoint_reports_gemini_configured(monkeypatch):
         "app.database.mongodb.AsyncIOMotorClient",
         lambda *a, **kw: AsyncMongoMockClient(),
     )
-    monkeypatch.setattr(settings, "ai_provider", "auto")
     monkeypatch.setattr(settings, "gemini_api_key", "AIzaFakeHealthCheckKey")
-    monkeypatch.setattr(settings, "groq_api_key", None)
 
     with TestClient(app) as client:
         res = client.get("/health")

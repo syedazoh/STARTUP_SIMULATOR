@@ -120,7 +120,7 @@ def test_diagnostic_command_handles_success_without_printing_key(monkeypatch, ca
         async def ainvoke(self, prompt):
             return SimpleNamespace(ok=True)
 
-    monkeypatch.setattr(probe.settings, "groq_api_key", "PRIVATE_API_KEY")
+    monkeypatch.setattr(probe.settings, "gemini_api_key", "PRIVATE_API_KEY")
     monkeypatch.setattr(probe, "get_groq_llm", lambda: Model())
     assert asyncio.run(probe.check()) == 0
     output = capsys.readouterr().out
@@ -137,7 +137,7 @@ def test_diagnostic_command_reports_failed_credentials_safely(monkeypatch, capsy
         async def ainvoke(self, prompt):
             raise ProviderError(401)
 
-    monkeypatch.setattr(probe.settings, "groq_api_key", "PRIVATE_API_KEY")
+    monkeypatch.setattr(probe.settings, "gemini_api_key", "PRIVATE_API_KEY")
     monkeypatch.setattr(probe, "get_groq_llm", lambda: Model())
     assert asyncio.run(probe.check()) == 1
     output = capsys.readouterr().out

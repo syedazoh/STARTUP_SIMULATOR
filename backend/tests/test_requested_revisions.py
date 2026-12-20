@@ -17,7 +17,7 @@ def propose(accounts):
 
 
 def reviser(monkeypatch, payload):
-    previous = llm._cached_groq_llm
+    previous = llm._cached_gemini_llm
 
     class Model:
         def with_structured_output(self, schema):
@@ -31,7 +31,8 @@ def reviser(monkeypatch, payload):
 
             return Structured()
 
-    monkeypatch.setattr(llm, "_cached_groq_llm", lambda *a: Model())
+    monkeypatch.setattr(llm.settings, "gemini_api_key", "test-gemini-key")
+    monkeypatch.setattr(llm, "_cached_gemini_llm", lambda *a: Model())
 
 
 def test_feedback_changes_payload_without_executing(accounts, monkeypatch):

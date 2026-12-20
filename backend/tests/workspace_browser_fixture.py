@@ -155,7 +155,7 @@ class Model:
         raise RuntimeError("No live provider in browser fixture")
 
 
-llm._cached_groq_llm = lambda *a: Model()
+llm._cached_gemini_llm = lambda *a: Model()
 
 # UI fixture only: exercise durable role service calls against mocked Mongo.
 # Real worker-process evidence lives in integration/test_distributed_processes.py.

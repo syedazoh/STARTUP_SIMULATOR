@@ -12,7 +12,7 @@ from app.core import llm, llm_runtime
 from app.core.llm_errors import LLMCallFailed, classify_llm_error, report_llm_failure
 from app.database.mongodb import InMemoryDatabase
 
-REAL_FACTORY = llm._cached_groq_llm
+REAL_FACTORY = llm._cached_gemini_llm
 
 
 class ProviderError(Exception):
@@ -196,43 +196,47 @@ def test_400_diagnostics_are_specific_and_allowlisted(code, param, expected, cap
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('payload,valid', [({'ok': True}, True), ({'ok': 'not a boolean'}, False)])
-async def test_real_groq_adapter_uses_json_mode_and_validates_locally(payload, valid):
-    from langchain_groq import ChatGroq
+async def test_real_gemini_adapter_uses_json_schema_and_validates_locally(payload, valid):
     class Reply(BaseModel):
         ok: bool
     requests = []
-    async def handle(request):
-        requests.append(json.loads(request.content))
-        return httpx.Response(200, json={
-            'id': 'test', 'object': 'chat.completion', 'created': 1, 'model': 'openai/gpt-oss-120b',
-            'choices': [{'index': 0, 'finish_reason': 'stop', 'message': {'role': 'assistant', 'content': json.dumps(payload)}}],
-        })
-    async with httpx.AsyncClient(transport=httpx.MockTransport(handle), trust_env=False) as http_client:
-        raw = ChatGroq(groq_api_key='test-not-a-real-key', model='openai/gpt-oss-120b', max_retries=0, client=SimpleNamespace(), http_async_client=http_client)
-        response = llm.ManagedLLM(raw).with_structured_output(Reply)
-        if valid:
-            assert (await response.ainvoke('Please respond.')).ok is True
-        else:
-            with pytest.raises(LLMCallFailed):
-                await response.ainvoke('Please respond.')
+
+    class FakeInteractions:
+        async def create(self, **kwargs):
+            requests.append(kwargs)
+            return SimpleNamespace(output_text=json.dumps(payload))
+
+    client = SimpleNamespace(aio=SimpleNamespace(interactions=FakeInteractions()))
+    response = llm.GeminiManagedLLM(client, 'gemini-4-hydrogen').with_structured_output(Reply)
+    if valid:
+        assert (await response.ainvoke('Please respond.')).ok is True
+    else:
+        with pytest.raises(LLMCallFailed):
+            await response.ainvoke('Please respond.')
     assert len(requests) == 1
-    assert requests[0]['response_format'] == {'type': 'json_object'}
+    assert requests[0]['store'] is False
+    assert requests[0]['response_format']['mime_type'] == 'application/json'
+    assert 'schema' in requests[0]['response_format']
     assert 'tools' not in requests[0]
-    assert '"ok"' in requests[0]['messages'][0]['content']
+    assert 'temperature' not in requests[0]
+    assert '"ok"' in requests[0]['system_instruction']
 
 
 def test_real_factory_disables_hidden_sdk_retries(monkeypatch):
+    import google.genai as genai
     kwargs = {}
-    def create(**values):
+
+    def fake_client(**values):
         kwargs.update(values)
         return SimpleNamespace()
-    monkeypatch.setattr(llm, 'ChatGroq', create)
-    monkeypatch.setattr(llm.settings, 'groq_api_key', 'test-not-a-real-key')
+
+    monkeypatch.setattr(genai, 'Client', fake_client)
+    monkeypatch.setattr(llm.settings, 'gemini_api_key', 'test-not-a-real-key')
     REAL_FACTORY.cache_clear()
     try:
-        REAL_FACTORY(0)
-        assert kwargs['max_retries'] == 0
-        assert kwargs['timeout'] == 20
+        REAL_FACTORY('test-not-a-real-key', 'gemini-4-hydrogen')
+        assert kwargs['http_options']['timeout'] == 20_000
+        assert kwargs['http_options']['retry_options']['attempts'] == 1
     finally:
         REAL_FACTORY.cache_clear()
 

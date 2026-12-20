@@ -1,7 +1,8 @@
 """Embedding function for decision memory.
 
-Groq serves no embedding endpoint, so a local sentence-transformers model is used
-instead of the Groq chat model that powers agent decisions.
+A local sentence-transformers model is used for decision memory embeddings
+so retrieval remains self-contained alongside the Gemini Interactions API model
+that powers agent decisions.
 """
 from chromadb.utils.embedding_functions import SentenceTransformerEmbeddingFunction
 

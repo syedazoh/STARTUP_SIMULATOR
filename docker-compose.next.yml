@@ -9,7 +9,7 @@ x-worker: &worker
     # Unused API/vault keys must differ from backend authority secrets.
     SECRET_KEY: ${WORKER_SECRET_KEY:?set independent worker-only key}
     CREDENTIAL_MASTER_KEY: ${WORKER_CREDENTIAL_MASTER_KEY:?set independent worker-only Fernet key}
-    GROQ_API_KEY: ''
+    GEMINI_API_KEY: ''
     RAG_DENSE_ENABLED: ${RAG_DENSE_ENABLED:-true}
     RAG_RERANKER_ENABLED: ${RAG_RERANKER_ENABLED:-true}
     RAG_ALLOW_MODEL_DOWNLOAD: 'false'
@@ -54,8 +54,8 @@ services:
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?set public HTTPS origin}
       SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
       SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}
-      GROQ_API_KEY: ${GROQ_API_KEY:-}
-      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-4-hydrogen}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       IMAGE_MODEL: ${IMAGE_MODEL:-gpt-image-1}
       SUPABASE_AUTH_ENABLED: 'false'

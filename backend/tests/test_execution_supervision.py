@@ -41,7 +41,7 @@ def client(monkeypatch):
         "app.database.mongodb.AsyncIOMotorClient",
         lambda *a, **kw: AsyncMongoMockClient(),
     )
-    monkeypatch.setattr("app.core.llm._cached_groq_llm", lambda *a: OfflineLLM())
+    monkeypatch.setattr("app.core.llm._cached_gemini_llm", lambda *a: OfflineLLM())
     for module in (
         "finance_agent",
         "marketing_agent",

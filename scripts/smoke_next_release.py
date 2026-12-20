@@ -28,7 +28,7 @@ def main(components=False,evaluation_output=None):
         'MONGO_VOLUME_NAME':volumes[0],'CHROMA_VOLUME_NAME':volumes[1],'UPLOAD_VOLUME_NAME':volumes[2],
         'APP_DOMAIN':'example.invalid','ACME_EMAIL':'operator@example.invalid','ALLOWED_ORIGINS':'https://example.invalid',
         'NEXT_PUBLIC_SUPABASE_URL':'https://example.supabase.co','NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY':'fixture-key',
-        'GROQ_API_KEY':'','RAG_DENSE_ENABLED':'false','RAG_RERANKER_ENABLED':'false'}
+        'GEMINI_API_KEY':'','RAG_DENSE_ENABLED':'false','RAG_RERANKER_ENABLED':'false'}
     services = ['mongo','backend','ceo','marketing','finance','hr','operations','support','strategy','frontend']
     if components:
         services = ['mongo','backend','ceo','frontend']

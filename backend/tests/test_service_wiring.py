@@ -38,11 +38,11 @@ def test_proxy_health_route_reports_database_readiness(monkeypatch):
         assert 'ai_configured' in proxied.json()
 
 
-def test_missing_groq_key_does_not_crash_model_factory():
+def test_missing_gemini_key_does_not_crash_model_factory():
     # Run outside the global offline fixture to exercise the real factory.
     import os
-    env = {**os.environ, 'GROQ_API_KEY': ''}
+    env = {**os.environ, 'GEMINI_API_KEY': ''}
     result = subprocess.run([sys.executable, '-c',
-        'from app.core.llm import get_groq_llm; assert type(get_groq_llm()).__name__ == "UnconfiguredLLM"'],
+        'from app.core.llm import get_llm; assert type(get_llm()).__name__ == "UnconfiguredLLM"'],
         env=env, cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stderr

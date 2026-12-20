@@ -1,10 +1,9 @@
-"""Shared AI client supporting Gemini (Interactions API) and Groq with JSON output and bounded request admission."""
+"""Shared Google Gemini client (Interactions API) with JSON output and bounded request admission."""
 from functools import lru_cache
 import json
 from typing import Optional
 
-from langchain_core.messages import HumanMessage, SystemMessage
-from langchain_groq import ChatGroq
+from langchain_core.messages import HumanMessage
 
 from ..config import settings
 from .business_scope import BUSINESS_SCOPE_POLICY
@@ -12,30 +11,18 @@ from .llm_errors import LLMNotConfiguredError
 from .llm_runtime import request_gate
 
 _GEMINI_PLACEHOLDER = "your-gemini-api-key"
-_GROQ_PLACEHOLDER = "your-groq-api-key"
 
 
 def _is_configured(key: Optional[str], placeholder: str) -> bool:
     return bool(key and key.strip() and key.strip() != placeholder)
 
 
-def active_ai_provider() -> Optional[str]:
-    provider = (getattr(settings, "ai_provider", "auto") or "auto").strip().lower()
-    has_gemini = _is_configured(getattr(settings, "gemini_api_key", None), _GEMINI_PLACEHOLDER)
-    has_groq = _is_configured(getattr(settings, "groq_api_key", None), _GROQ_PLACEHOLDER)
-    if provider == "gemini":
-        return "gemini" if has_gemini else None
-    if provider == "groq":
-        return "groq" if has_groq else None
-    if has_gemini:
-        return "gemini"
-    if has_groq:
-        return "groq"
-    return None
-
-
 def is_ai_configured() -> bool:
-    return active_ai_provider() is not None
+    return _is_configured(getattr(settings, "gemini_api_key", None), _GEMINI_PLACEHOLDER)
+
+
+def active_ai_provider() -> Optional[str]:
+    return "gemini" if is_ai_configured() else None
 
 
 class UnconfiguredLLM:
@@ -43,9 +30,7 @@ class UnconfiguredLLM:
         return self
 
     async def ainvoke(self, prompt):
-        raise LLMNotConfiguredError(
-            "Configure GEMINI_API_KEY or GROQ_API_KEY to enable AI responses"
-        )
+        raise LLMNotConfiguredError("Configure GEMINI_API_KEY to enable AI responses")
 
 
 def _normalize_messages(prompt):
@@ -65,28 +50,6 @@ def _schema_instruction(schema) -> str:
         + "\n"
         + BUSINESS_SCOPE_POLICY
     )
-
-
-class StructuredResponse:
-    def __init__(self, raw, schema):
-        # JSON mode avoids using tool calls merely to format a reply. LangChain
-        # validates the JSON against the Pydantic schema before callers see it.
-        self.runnable = raw.with_structured_output(schema, method="json_mode")
-        self.instructions = SystemMessage(content=_schema_instruction(schema))
-
-    async def ainvoke(self, prompt):
-        messages = _normalize_messages(prompt)
-        return await request_gate(settings.ai_min_request_interval_seconds).invoke(
-            lambda: self.runnable.ainvoke([self.instructions, *messages])
-        )
-
-
-class ManagedLLM:
-    def __init__(self, raw):
-        self.raw = raw
-
-    def with_structured_output(self, schema):
-        return StructuredResponse(self.raw, schema)
 
 
 def _extract_gemini_inputs(prompt, schema):
@@ -166,10 +129,18 @@ class GeminiManagedLLM:
         return GeminiStructuredResponse(self.client, self.model_name, schema)
 
 
+# Backwards-compatible alias for any callers importing ManagedLLM.
+ManagedLLM = GeminiManagedLLM
+
+
 def _create_gemini_client(api_key: str):
     from google import genai
 
-    return genai.Client(api_key=api_key, http_options={"timeout": 20_000})
+    # Disable SDK retries (attempts=1) so the shared RequestGate owns the retry budget.
+    return genai.Client(
+        api_key=api_key,
+        http_options={"timeout": 20_000, "retry_options": {"attempts": 1}},
+    )
 
 
 @lru_cache(maxsize=8)
@@ -177,26 +148,12 @@ def _cached_gemini_llm(api_key: str, model_name: str):
     return GeminiManagedLLM(_create_gemini_client(api_key), model_name)
 
 
-@lru_cache(maxsize=8)
-def _cached_groq_llm(api_key: str, model_name: str, temperature: float):
-    return ManagedLLM(ChatGroq(
-        groq_api_key=api_key,
-        model_name=model_name,
-        temperature=temperature,
-        max_retries=0,  # The shared gate owns the complete retry budget.
-        timeout=20,
-    ))
-
-
 def get_llm(temperature: float = 0.0):
-    provider = active_ai_provider()
-    if provider == "gemini":
-        return _cached_gemini_llm(settings.gemini_api_key, settings.gemini_model)
-    if provider == "groq":
-        return _cached_groq_llm(settings.groq_api_key, settings.groq_model, temperature)
-    return UnconfiguredLLM()
+    if not is_ai_configured():
+        return UnconfiguredLLM()
+    return _cached_gemini_llm(settings.gemini_api_key, settings.gemini_model)
 
 
 def get_groq_llm(temperature: float = 0.0):
-    """Backwards-compatible alias used across agents and services."""
+    """Backwards-compatible alias delegating to the Gemini-only client factory."""
     return get_llm(temperature)

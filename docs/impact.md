@@ -417,3 +417,8 @@ Verification:
 - Updated `backend/app/core/llm_errors.py` for Gemini `APIError` status codes/status strings (`UNAUTHENTICATED`, `API_KEY_INVALID`, `PERMISSION_DENIED`, `NOT_FOUND`, `RESOURCE_EXHAUSTED`, `INVALID_ARGUMENT`, `FAILED_PRECONDITION`) without exposing prompts or keys.
 - Updated `/health` and `/api/health` (`ai_configured` + `ai_provider`) in `backend/app/main.py` and updated `scripts/check_ai.py`.
 - Added regression tests in `backend/tests/test_gemini_llm.py` and updated `backend/tests/conftest.py` (`offline_llm` fixture) to isolate Gemini calls during offline tests.
+
+### Gemini-Only Backend Cleanup (2026-12-20)
+- Removed `langchain-groq` and `groq` dependencies from `backend/requirements.txt` and removed `GROQ_API_KEY`, `GROQ_MODEL`, and `AI_PROVIDER` from `backend/app/config.py`, `docker/docker-compose.yml`, `docker-compose.next.yml`, `docker-compose.prod.yml`, `backend/.env.example`, `docker/.env.example`, `.github/workflows/docker-wiring.yml`, `scripts/smoke_next_release.py`, and `backend/tests/integration/test_distributed_processes.py`.
+- Simplified `backend/app/core/llm.py` to Gemini-only (`google-genai==3.11.1`, default `gemini-4-hydrogen`, `retry_options={"attempts": 1}`, `timeout=20_000` ms) while keeping `get_groq_llm` and `ManagedLLM` as thin backwards-compatible aliases for untouched callers/tests.
+- Updated `backend/app/main.py`, `backend/app/rag/embeddings.py`, `scripts/check_ai.py`, `backend/tests/conftest.py`, `backend/tests/workspace_browser_fixture.py`, `backend/tests/test_gemini_llm.py`, `backend/tests/test_ai_diagnostics.py`, `backend/tests/test_service_wiring.py`, and `backend/tests/test_four_fixes.py`.

@@ -33,8 +33,8 @@ services:
       MONGODB_URL: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/?authSource=admin
       MONGODB_DB_NAME: startup_simulator
       CHROMA_PERSIST_DIR: /app/chroma_data
-      GROQ_API_KEY: ${GROQ_API_KEY}
-      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-4-hydrogen}
       DEBUG: "false"
       # Deployment-specific signing key for JWTs. Anyone holding this value plus
       # a user id can mint a token the API accepts as that user, so it must be

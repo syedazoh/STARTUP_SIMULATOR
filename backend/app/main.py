@@ -28,7 +28,7 @@ from .api.routes import policies as policies_routes
 from .api.routes import simulation as simulation_routes
 from .api.routes import tasks as tasks_routes
 from .config import settings
-from .core.llm import get_groq_llm
+from .core.llm import get_llm
 from .database.mongodb import (
     InMemoryDatabase,
     close_mongo_connection,
@@ -121,11 +121,9 @@ async def lifespan(app: FastAPI):
             },
         )
     app.state.agent_registry = AgentRegistry(db=app.state.db)
-    # Pays ChatGroq's ~1-2s construction cost (httpx/cert-store setup) once at
-    # startup instead of on whichever business's request happens to trigger
-    # AgentRegistry's lazy first construction — get_groq_llm() caches by
-    # temperature, so every agent's later call reuses this instance.
-    get_groq_llm()
+    # Warm up the cached Gemini client once at startup instead of on whichever
+    # business's request happens to trigger AgentRegistry's first call.
+    get_llm()
     mcp, app.state.mcp_http = build_server()
     app.state.worker_heartbeat = None
     app.state.worker_error = None
