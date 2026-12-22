@@ -108,7 +108,7 @@ test("the visual preview starts with the requested CEO to Finance budget example
 
 test("collaboration preview gives every executive sending and receiving roles", () => {
   const rows = previewTransfers();
-  for (const id of ["ceo", "finance", "marketing", "strategy", "operations"]) {
+  for (const id of ["ceo", "finance", "marketing", "hr", "operations"]) {
     assert.ok(
       rows.some((t) => t.sender === id),
       `${id} never sends`,
@@ -149,4 +149,4 @@ test("revision requests travel from owner to department, not in reverse", () => 
  assert.equal(taskTransfer({...pending,status:"needs_changes"},pending).sender,"owner");
 });
 
- test("primary Strategy delegation is rendered alongside legacy HR records",()=>{ assert.equal(agentId("strategy"),"strategy"); assert.equal(taskTransfer({id:"strategy-new",agent:"strategy",source:"ceo",plan_id:"saved",status:"pending_approval"}).receiver,"strategy"); assert.equal(agentId("hr"),"hr"); });
+ test("primary HR delegation is rendered alongside legacy Strategy records",()=>{ assert.equal(agentId("hr"),"hr"); assert.equal(taskTransfer({id:"hr-new",agent:"hr",source:"ceo",plan_id:"saved",status:"pending_approval"}).receiver,"hr"); assert.equal(agentId("strategy"),"strategy"); });

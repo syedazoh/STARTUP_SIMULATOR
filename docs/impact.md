@@ -427,3 +427,199 @@ Verification:
 - Updated `README.md` with the current Gemini-only runtime configuration (`GEMINI_API_KEY`, `GEMINI_MODEL=gemini-4-hydrogen`), removal of live Instagram/external credential endpoints in favor of downloadable simulated post packs and simulated ledger balances, and the Executive Studio / playable landing page overview.
 - Rewrote `docs/AI_TROUBLESHOOTING.md` for the Gemini-only `google-genai` Interactions API setup, error codes, and Docker/native commands.
 - Documentation-only change; no behavioral regression test required.
+
+### Gemini Live Connectivity Fix (2026-12-20)
+- Recreated `startup-simulator-backend` with `--env-file docker/.env` so `GEMINI_API_KEY` is injected into the container (`ai_configured: true, ai_provider: "gemini"`).
+- Reverted `vertexai=True` auto-routing for `AQ.` keys in `backend/app/core/llm.py` because live probing confirmed the `AQ.` key works against the standard Gemini Developer API (`generativelanguage.googleapis.com`, `aio.interactions.create`). Increased `http_options.timeout` to `25_000` ms while keeping `retry_options={"attempts": 1}`.
+- Switched default `GEMINI_MODEL` in `backend/app/config.py`, Compose files, and `.env.example` templates to `gemini-3.5-flash-lite` (avoiding 503 high-demand spikes observed on `gemini-4-hydrogen`), while keeping `gemini-4-hydrogen` supported when configured explicitly.
+
+### Unified Theme/Contrast Audit, Basic Footer, Complete Guide & Browser Verification (2026-12-21)
+- **Unified Color & Contrast System**: Standardized core, semantic (`--app-ok-*`, `--app-warn-*`, `--app-danger-*`, `--app-info-*`, `--app-callout-*`), and `--chart-1..7` tokens across `light`/`dark`, `water`/`glass`/`monolith`, and `lavender`/`emerald`/`champagne` in `web/components/appearance.css` (mirrored byte-identical to `frontend/src/appearance/appearance.css`). Replaced hardcoded dark `!important` overrides in `frontend/src/theme/night-studio.css`, `frontend/src/components/layout.css`, `frontend/src/pages/dashboard.css`, `web/components/landing/playable-showcase.css` (mirrored byte-identical to `frontend/src/landing/playable-showcase.css`), `web/app/globals.css`, `web/app/workspace/[businessId]/command-center.css`, `web/app/workspace/[businessId]/command-center.tsx`, `web/components/studio/studio.css`, `frontend/src/pages/boardroom-page.css`, `web/app/signup/signup-form.tsx`, and `frontend/src/pages/Dashboard.jsx`.
+- **Simple Basic Footer & Circle Removal**: Deleted `frontend/src/appearance/FooterSculpture.jsx` and removed `.footer-sculpture`/`.footer-orbit` layout/Three.js references. Replaced oversized footers in `web/components/workspace-footer.tsx`, `frontend/src/components/Layout.jsx`, and `frontend/src/landing/LandingExperience.jsx` with compact single-band `.basic-footer` bars; kept `<EndgameDivider />` and `<EndgameOutcomeControl />` inside `<section className="endgame-section">` directly above the landing footer. Updated `web/tests/appearance.browser.cjs` to assert zero `.footer-sculpture, .footer-orbit` elements.
+- **Complete User Guide**: Upgraded `frontend/src/onboarding/QuickStart.jsx`, `web/components/onboarding/quick-start.css` (mirrored byte-identical to `frontend/src/onboarding/quick-start.css`), `web/app/getting-started/page.tsx`, `web/app/layout.tsx`, and `frontend/src/components/PublicLayout.jsx` into a 6-section guide with table-of-contents jump navigation (Overview & core loop, Getting Started, Executive Team, Key Interfaces, Appearance & Accessibility, Troubleshooting & FAQ), preserving the `/media/quick-start.mp4` walkthrough video and `classic` prop.
+- **Browser Audit Fixes**: Real-browser Playwright matrix caught and drove fixes for (1) Vite `/getting-started` `a.public-register` link-vs-button specificity override (contrast `1.21–1.30` -> fixed via explicit `var(--app-action)`/`var(--app-action-ink)` rule in `appearance.css`), (2) `.site-main button:not(.secondary)...` unintentionally styling `.launch-page` secondary/HUD/header buttons solid (excluded `:not(.launch-page button)`), (3) fixed `.living-loop-bg` SVG cutting across scrolled lower sections (moved to `position: absolute` with softer opacity), and (4) floating `.stage-rail` overlapping `Spotlight agent` at `1440px` (hidden below `1680px`).
+- **Verification**:
+  - `web/`: 43/43 tests, `tsc --noEmit`, `next build` passed (also rebuilt and restarted `docker-web-1` with `--no-deps web`).
+  - `frontend/`: 74/74 tests, `eslint src`, `vite build` passed (existing Three.js large-chunk warning remains).
+  - Playwright Chromium matrix (`verify-ui-matrix.cjs`): `exit 0`, `pageErrors: []`, `failureCount: 0` across all 18 theme/appearance/palette combos on Next.js `/`, `/getting-started`, `/login`, `/signup`, 390px/320px mobile overflow checks, footer sculpture absence checks, and Vite `/` & `/getting-started` (dark/glass/lavender, light/water/emerald, light/monolith/champagne). Screenshots visually inspected.
+  - Unverified / open: authenticated routes (`/workspace`, `/workspace/[businessId]`, `/boardroom`, `/agents/[department]`, `/automation`, `/demo`, `/distributed`, `/evidence`) were not logged in during this public-route matrix; backend tests were not rerun for this CSS/UI-only slice. All changes remain uncommitted on `main`.
+
+### Executive Studio / 3D Boardroom Contrast & Button Fix (2026-12-21)
+- **Root causes found from user screenshots** (`/workspace/[businessId]/boardroom`, light & dark):
+  1. `appearance.css`'s `.site-main button:not(.secondary)...` rule forced `var(--app-action)` onto every button inside `.studio-root`, `.immersive-room`, `.boardroom-shell`, `.room-filters`, `.studio-view-toggle`, and `.room-view-toggle`, causing solid purple/lavender fills with unreadable dark/washed-out text on the sidebar team list, view toggle, preview button, floating 3D avatar labels, `collaboration-strip`, and `studio-roster`.
+  2. `.studio-attention` ("You have the final say.") hardcoded `#dfcfb3` cream background in `studio.css` while `appearance.css` switched its `h2`/`p` to light `var(--app-ink)`/`var(--app-muted)` in dark mode.
+  3. Remaining hardcoded dark purple label colors in `studio.css` (`.studio-section-title>span`, `.studio-task-totals>div`, `.status-dot`, `.studio-activity-list`, `.studio-inspection`).
+- **Fixes**: Excluded studio/boardroom/filter/toggle buttons from the `.site-main` solid CTA override in `web/components/appearance.css` (mirrored byte-identical to `frontend/src/appearance/appearance.css`), added explicit token bindings for all `.studio-root` / `.boardroom-*` / `.immersive-room-*` chrome, and replaced hardcoded `#dfcfb3`/dark hex colors in `web/components/studio/studio.css`.
+- **Verification**: Rebuilt and restarted `docker-web-1` (`--no-deps web`, 43/43 tests, `next build`, `tsc --noEmit` passed); verified Studio DOM across all 18 theme/appearance/palette combos in Chromium (`verify-studio-ui.cjs`) and inspected dark/light/emerald/champagne screenshots.
+
+### Sunlit Studio Palette, Pixar-Style Executive Portraits, HR Role & Oak Boardroom (2026-12-21)
+- **Design System Rules**: Created `docs/DESIGN_SYSTEM_RULES.md` covering tokens, components, frameworks, assets, icons, styling, and repo structure for Figma MCP integration.
+- **Sunlit Studio Default Palette**: Added `studio` (`Sunlit Studio` — warm plaster `#f5f0e6`, honey oak, boardroom teal `#1f6e78`/`#5ec2cc`, coral `#e8755a`, mustard gold `#e3b63d`, sage `#6b9370`, slate navy `#2d4364`) as the new default palette in `frontend/src/appearance/preferences.mjs`, `Appearance.jsx`, and `web/components/appearance.css` (mirrored byte-identical to `frontend/src/appearance/appearance.css`), keeping `lavender`, `emerald`, and `champagne` available.
+- **HR Restored as Primary 5th Executive**: Replaced visible `strategy`/`Strategy` slots with `hr`/`HR` (`People & hiring`) across `frontend/src/studio/model.mjs`, `frontend/src/landing/agents.mjs`, `frontend/src/components/Layout.jsx`, `frontend/src/workflow/AgentWorkflow.jsx`, `frontend/src/charts/task-data.mjs`, `frontend/src/onboarding/QuickStart.jsx`, `web/lib/workspace-contracts.ts`, `web/app/workspace/page.tsx`, and updated tests (`studio.test.mjs`, `landing.test.mjs`, `appearance-workforce.test.mjs`). Retained `strategy` as legacy read-only compatibility so existing MongoDB records remain readable.
+- **5 Stylized Executive Portraits**: Generated cohesive Pixar-style 3D head-and-shoulders portraits (`ceo.jpg`, `finance.jpg`, `marketing.jpg`, `hr.jpg`, `operations.jpg`) and stored them under `web/public/agents/` and `frontend/public/agents/`. Integrated them into `web/components/studio/studio.tsx` (sidebar, roster cards, selected inspector), `frontend/src/studio/AgentAvatar.jsx`, `web/components/agent-avatar.tsx`, and tokenized `web/components/agent-avatar.css`.
+- **Sunlit Oak & Glass 3D Boardroom**: Rebuilt `frontend/src/studio/scene.mjs` with honey-oak conference table & slat wall, panoramic skyline window (day/twilight texture switching with `setTheme`), frosted glass partition, woven geometric pastel rug, oak ceiling beams & pendant ring lights, `STARTUP VISION` dashboard screen, sticky-note whiteboard, potted indoor plants, laptops/mugs/carafe, colorful ergonomic chairs, stylized 3D human figures seated around the table, and central Owner approval hub — preserving `createStudio` API, orbit, selection, follow, immersive mode, and packet handoffs.
+- **Figma Sync**: Added 28 `Sunlit Studio Tokens` color variables (single mode for Figma plan limit) in file `ZPVO5EPA9MbOcQlPhaOKHa` (`VariableCollectionId:8:42`).
+- **Verification**: `frontend/` 74/74 tests, `eslint src`, and `vite build` passed; `web/` Docker rebuild (43/43 tests, `next build`, `tsc --noEmit`) running/recorded below. All changes remain uncommitted on `main`.
+
+### AutoSim | Executive Studio — Midnight Navy Enterprise Redesign (2026-12-21)
+- **Design System (`autosim` default palette, `monolith` default surface)**: Implemented the Midnight Navy enterprise palette (`#0B1020`, `#0E1422`, `#121A2B`, `#182338`, `#202D43`, borders `#28364B`/`#36445A`, warm ivory `#F4F1EA`, muted `#B4BECD`, indigo `#5D4CE6` WCAG AA button fill / `#7667F8` accent / `#A99AFF` link, teal `#35D0C2`, champagne `#E7C99B`, coral `#E98275`, semantic `#36C99A`/`#F2B866`/`#F07878`/`#63A9EF`) plus coordinated light mode in `web/components/appearance.css` (mirrored byte-identical to `frontend/src/appearance/appearance.css`), `frontend/src/appearance/preferences.mjs`, `Appearance.jsx`, `web/app/globals.css`, `web/app/workspace/[businessId]/command-center.css`, and `web/components/studio/studio.css`. Hidden distracting decorative background `<Atmosphere>` geometry in `monolith` mode.
+- **Architectural Three.js Executive Boardroom**: Rebuilt `frontend/src/studio/scene.mjs` into a Midnight Navy architectural boardroom with smoked-glass & champagne-brass conference table, monolithic slatted backdrop with executive metric bars, distinct Owner governance centerpiece, dignified sculpted geometric executive figures (zero cartoon faces or static portraits), status-colored directional handoff arcs, and crisp alabaster/slate Light mode. Restored `frontend/src/studio/AgentAvatar.jsx` and `web/components/agent-avatar.tsx` to render live procedural Three.js executive figures.
+- **Brand, Agent Identity & Landing Page**: Updated brand identity to `AutoSim | Executive Studio` across `web/app/layout.tsx`, `web/components/workspace-footer.tsx`, `web/components/studio/studio.tsx`, `frontend/src/components/Layout.jsx`, and `frontend/src/landing/LandingExperience.jsx`. Updated agent accents in `model.mjs` and `agents.mjs` (CEO indigo, Finance teal, Marketing coral, HR sky blue, Operations amber). Updated landing hero copy to *"Run Your Startup. Command Your Future."* with *"Launch Your Startup"* and *"Explore the Boardroom"* CTAs. Switched Studio badges back to refined architectural monograms.
+- **Verification**: `frontend/` 74/74 tests, `eslint src`, and `vite build` passed; `docker-web-1` rebuilt and restarted (43/43 tests, `next build`, `tsc --noEmit` passed); Playwright WCAG AA/WebGL/responsive audit (`verify-autosim-studio.cjs`) recorded below. All changes remain uncommitted on `main`.
+
+### FYP-II Final Report & Project Logbook Generation (2026-12-21)
+- Generated formatted Iqra University BSCS FYP-II Final Report at `docs/FYP_II_Final_Report.docx` (A4, Times New Roman 12 pt justified body, 14 pt bold headings, 1.5 line spacing, Left 1.5" / Right-Top-Bottom 1.0" margins, Roman numeral preliminary pages i–ix, Arabic numerals starting at Chapter 1, all 10 preliminary pages, Chapters 1–8, Chicago-style references, and Appendices A–D with 5 300-DPI architecture/evaluation diagrams and 11 live Docker Playwright screenshots).
+- Generated formatted FYP-II Project Logbook at `docs/FYP_II_Project_Logbook.docx` covering 16 chronological milestones (Aug–Dec 2026), Dec 24 Progress Review sign-off table, and Jan 1–9 Final Evaluation signature blocks for Supervisor Sir Ahsan Naeem and Co-Supervisor Sir Ahmed Mujhtaba (blank student name/ID fields left for manual completion).
+- Documentation deliverables only; no runtime application code modified.
+
+
+## 2026-12-21 — Nano Banana backdrops, Pixar executive portraits, HR normalization & non-technical UX polish
+Reason: User requested restoring the five friendly Pixar-style executive portraits (`CEO`, `Finance`, `Marketing`, `HR`, `Operations` — keeping `HR` instead of `Strategy`), upgrading the 3D Boardroom and ambient backgrounds using Nano Banana (`image-generator`) assets, inspecting two Google Flow shared tool URLs, and making the interface approachable for non-technical users without weakening security, approvals, or backend contracts.
+Files and services:
+- Generated and installed 9 static assets in both `web/public/` and `frontend/public/`: `agents/{ceo,finance,marketing,hr,operations}.jpg` and `backgrounds/{boardroom-day,boardroom-night,studio-dark,studio-light}.jpg`.
+- Replaced the spinning Three.js wireframe backdrop in `frontend/src/landing/Atmosphere.jsx` and `web/components/workspace-visuals.tsx` with a zero-GPU theme-aware `.studio-ambient-backdrop` honoring reduced-motion and toggle state.
+- Rebuilt `frontend/src/studio/scene.mjs` with a transparent WebGL renderer layered over the daylight/twilight boardroom backdrops, honey-oak/smoked-walnut 3D table, ergonomic chairs, seated 3D figures, floating camera-facing circular Pixar portrait medallions, Owner approval hub, and directional handoff arcs.
+- Restored Pixar portraits and plain-English labels across `frontend/src/studio/model.mjs`, `frontend/src/landing/agents.mjs`, `frontend/src/studio/AgentAvatar.jsx`, `web/components/agent-avatar.tsx`, `web/components/agent-avatar.css`, `web/components/studio/studio.tsx`, `web/components/studio/scene.tsx`, `frontend/src/landing/LandingExperience.jsx`, and mirrored `web/components/appearance.css` / `frontend/src/appearance/appearance.css`.
+User-visible behaviour: Dark and Light modes now render rich twilight/sunlit boardroom backdrops with interactive 3D executives and Pixar portrait medallions, zero floating purple wireframe clutter, friendly non-technical copy, and explicit synthetic/simulation labels.
+API/schema/auth: No API contract, SHA-256 approval binding, auth, or database schema changes.
+External links inspected: Both Google Flow shared URLs (`067aa280-ff0e-452e-a38b-5e5b5c7fc81e`, `9aa3d8f8-52fb-4279-b7b0-a2083e7d0c95`) returned HTTP 401 on `batchexecute` when unauthenticated and displayed `"Couldn't find this tool"` (account-restricted or removed); no content was fabricated from them.
+Tests actually run and results:
+- `frontend/`: `npm test` (74/74 passed), `npm run lint` (`eslint src` passed), `npm run build` (`vite build` passed).
+- `web/` + Docker: `docker compose --env-file docker/.env -f docker/docker-compose.yml up -d --build --no-deps web` passed 43/43 web tests, `next build` (Turbopack), and `tsc --noEmit`, and recreated `docker-web-1`.
+- Live verification on `http://localhost:3000`: All 9 `/agents/*.jpg` and `/backgrounds/*.jpg` returned HTTP 200; Chromium Playwright audit (`verify-autosim-studio.cjs`) exited 0 with `failureCount: 0`, `errors: []`, verified 5 tabs (`CEO`, `Finance`, `Marketing`, `HR`, `Operations`), and desktop/mobile Dark & Light screenshots visually inspected.
+Remaining risks / status: All working-tree changes remain uncommitted on `main` per user workflow; no autonomous commit, push, or deployment performed. Backend pytest suite was not rerun for this frontend/asset-only slice.
+
+
+## 2026-12-21 — Gendered executive voices, seated Pixar boardroom & animated architectural structure
+Reason: User reported female executives speaking with a male voice, requested actual Pixar characters physically sitting on the boardroom chairs with a realistic animated structure (no blocky primitive dolls or floating portrait circles), asked to elevate the app-wide simulated startup background, and asked about Genie 4 Live World (`models/genie-4`).
+Files and services:
+- Created `frontend/src/studio/voice.mjs` (`selectAgentVoice`, `configureAgentUtterance`, `loadSpeechVoices`) mapping `ceo`, `marketing`, and `hr` to female English voices and `finance` and `operations` to male English voices (with `voiceschanged` loading and pitch/rate fallback). Wired into `frontend/src/landing/LandingExperience.jsx`, `frontend/src/workflow/useAgentVoice.js`, and `frontend/src/workflow/AgentWorkflow.jsx`; added regression test in `frontend/tests/landing.test.mjs`.
+- Installed Nano Banana seated-executives daylight boardroom (`boardroom-day.jpg`) and cinema blue-hour twilight grade (`boardroom-night.jpg`) in `web/public/backgrounds/` and `frontend/public/backgrounds/`.
+- Rebuilt `frontend/src/studio/scene.mjs` so the 16:9 seated-executives boardroom renders inside the Three.js perspective stage with synchronized drag/hover parallax, spotlight executive zoom, an animated 3D holographic startup command core & 5 live KPI bars on the oak table, seated-character interactive hitboxes & speaking pulse rings, ambient light motes, breathing pendant glow, and directional 3D task-handoff arcs.
+- Updated `frontend/src/landing/Atmosphere.jsx` and mirrored `web/components/appearance.css` / `frontend/src/appearance/appearance.css` so `.studio-ambient-backdrop` displays the architectural startup-HQ grid + studio depth backdrop even when motion is paused, and tuned `.launch-canvas` framing so all 5 seated executives remain fully visible.
+Tests actually run and results:
+- `frontend/`: `npm test` (**75/75 passed**, including female/male voice regression), `npm run lint` (`eslint src` passed), `npm run build` (`vite build` passed).
+- `web/` + Docker: `docker compose --env-file docker/.env -f docker/docker-compose.yml up -d --build --no-deps web` passed **43/43 web tests**, `next build`, and `tsc --noEmit`, and recreated `docker-web-1`.
+- Live Chromium Playwright audit (`verify-autosim-studio.cjs`): exited 0 with `failureCount: 0`, `errors: []`, and updated desktop/light/dark screenshots visually verified.
+Genie 4 Live World (`models/genie-4`): Evaluated via `genie-4-live-world` skill; not enabled autonomously because `models/genie-4` requires paid Gemini API billing (`~$6.05/min`, `120s` max session, no free tier). Documented an opt-in architecture for user approval.
+Remaining risks / status: All changes remain uncommitted on `main`; backend `pytest` not rerun for this frontend/asset-only slice.
+
+
+## 2026-12-21 — Sunset Plum Glassmorphism default palette & Figma token sync
+Reason: User requested applying the 6-color Sunset Plum palette (`#1B1931`, `#44174E`, `#662249`, `#A34054`, `#ED9E59`, `#E9BCB9`) across the entire project with frosted glassmorphism and syncing tokens to Figma.
+Files and services:
+- Switched default appearance preset to `glass` (`Executive Glass`, `24px` blur, `145%` saturation, inner specular top rim) and updated default palette `autosim` (`Sunset Plum Glass`) across `frontend/src/appearance/preferences.mjs`, `frontend/src/appearance/Appearance.jsx`, mirrored `web/components/appearance.css` / `frontend/src/appearance/appearance.css`, `frontend/src/studio/scene.mjs`, `web/tests/appearance-workforce.test.mjs`, and `docs/DESIGN_SYSTEM_RULES.md`.
+- Synced 24 color variables (6 core swatches + Light/Dark glass semantic tokens with scopes and CSS syntax) to Figma collection `Sunset Plum Glass Tokens` (`VariableCollectionId:9:42`) in file `ZPVO5EPA9MbOcQlPhaOKHa`.
+Tests actually run and results:
+- `frontend/`: `npm test` (**75/75 passed**), `npm run lint` (`eslint src` passed), `npm run build` (`vite build` passed).
+- `web/` + Docker: `docker compose --env-file docker/.env -f docker/docker-compose.yml up -d --build --no-deps web` passed **43/43 web tests**, `next build`, and `tsc --noEmit`, and recreated `docker-web-1`.
+- Live Chromium Playwright audit (`verify-autosim-studio.cjs`): exited 0 with `failureCount: 0`, `errors: []`, and updated Dark, Light, Guide, Login, and Mobile screenshots visually verified.
+Remaining risks / status: All changes remain uncommitted on `main`; backend `pytest` not rerun for this theme/Figma-only slice.
+
+
+## 2026-12-21 — Remove Appearance settings drawer; retain Light/Dark toggle only
+Reason: User requested removing the Appearance picker UI to avoid confusing users while keeping the Sunset Plum Glassmorphism palette locked across Dark and Light modes.
+Files changed: `frontend/src/appearance/Appearance.jsx`, `frontend/src/onboarding/QuickStart.jsx`.
+Validation: `frontend/` 75/75 tests + lint + Vite build passed; Docker `web` rebuild passed 43/43 web tests, `next build`, and `tsc --noEmit`; live Chromium Playwright audit exited 0 (`failureCount: 0`, `errors: []`) and Dark/Light screenshots visually verified.
+
+
+## 2026-12-22 — Project-wide glassmorphism, Dark Mode refinement, Light Bars & 10 tactile micro-interactions
+Reason: User requested extending glassmorphism across the entire project, improving the dark mode interface, adding luminous light bars for graphs, and implementing 10 tactile micro-interactions (toggle squash, hold to confirm, magnetic button, tap pill glide, skeleton handoff, button to progress, origin-aware menu, search expand, velocity tilt, light bars).
+Files and services:
+- Added `frontend/src/appearance/interactions.mjs`, `frontend/src/appearance/TactileUI.jsx`, `frontend/src/appearance/TactileUI.d.ts`, mirrored `web/components/interactions.css` / `frontend/src/appearance/interactions.css`, and unit tests `frontend/tests/interactions.test.mjs`.
+- Extended frosted glassmorphism & 3-tier dark mode depth across mirrored `web/components/appearance.css` / `frontend/src/appearance/appearance.css`, `web/app/workspace/[businessId]/command-center.css`, `web/app/layout.tsx`, and `frontend/src/main.jsx`.
+- Wired all 10 primitives into `frontend/src/appearance/Appearance.jsx`, `web/components/submit.tsx`, `frontend/src/landing/LandingExperience.jsx`, `frontend/src/landing/PlayableSimShowcase.jsx`, and `web/components/studio/studio.tsx`.
+Tests actually run and results:
+- `frontend/`: `npm test` (**78/78 passed**), `npm run lint` (`eslint src` passed), `npm run build` (`vite build` passed).
+- `web/` + Docker: `docker compose --env-file docker/.env -f docker/docker-compose.yml up -d --build --no-deps web` passed **43/43 web tests**, `next build`, and `tsc --noEmit`, and recreated `docker-web-1`.
+- Live Chromium Playwright audit (`verify-autosim-studio.cjs`): exited 0 (`failureCount: 0`, `errors: []`); Dark/Light/Login screenshots visually verified.
+Remaining risks / status: All changes remain uncommitted on `main`; backend `pytest` not rerun for this frontend-only slice.
+
+
+## 2026-12-22 — Fix CEO multi-department plan delegation prompt + full-project glassmorphism polish
+Reason: Live MongoDB inspection showed that a 4-department owner goal produced only a single `finance` assignment because `CEOAgent.create_plan()` requested a "short actionable plan" without listing enabled departments or requiring per-department assignments. Also extended Sunset Plum glassmorphism (`70-20-8-2` hierarchy) and ambient glass refraction across all non-landing routes (`web/app/globals.css`, `web/components/workspace-visuals.tsx`, mirrored `appearance.css`).
+Files changed: `backend/app/agents/ceo_agent.py`, `web/app/globals.css`, `web/components/workspace-visuals.tsx`, `web/components/appearance.css`, `frontend/src/appearance/appearance.css`.
+Validation: `tests/test_execution_supervision.py` (**21/21 passed** inside `startup-simulator-backend`), `startup-simulator-backend` restarted; `frontend/` **78/78 tests** + lint + Vite build passed; Docker `web` rebuild passed **43/43 web tests**, `next build`, and `tsc --noEmit`; live Chromium Playwright audit exited 0 (`failureCount: 0`, `errors: []`).
+
+
+## 2026-12-22 — Fix HR availability on all businesses, eliminate agent dashboard empty column, and add boardroom collaboration conduits
+Reason: User screenshot showed (1) a 200px-wide empty left column at the top of individual agent workspaces because `<AgentWorkflow>` and `<Recommendations>` were nested inside `.agent-workspace-intro`, (2) HR disabled on `Sprout Desk Kits` (which had `strategy` instead of `hr`), and (3) no visible message-passing wiring between executives in the boardroom when idle.
+Files changed: `backend/app/services/workflow_roles.py`, `web/app/workspace/[businessId]/agents/[department]/page.tsx`, `web/app/workspace/[businessId]/command-center.tsx`, `web/components/agent-avatar.css`, `frontend/src/studio/scene.mjs`.
+Validation: `frontend/` **78/78 tests** + lint + Vite build passed; Docker `web` rebuild passed **43/43 web tests**, `next build`, and `tsc --noEmit`; `startup-simulator-backend` restarted; live Chromium Playwright audit exited 0 (`failureCount: 0`, `errors: []`) and boardroom conduit screenshot visually verified.
+
+
+## 2026-12-22 — Editorial Landing Showcase (Marquee, Character Reveal, Capabilities, Sticky Stack) & Aurora Split-Screen Auth in Sunset Plum Glassmorphism + Figma Spec
+Reason: User requested integrating the editorial motion patterns (dual-row scroll marquee, character-by-character scroll reveal, numbered capabilities, sticky-stacking cards) and the two-column Aurora split-screen auth layout into AutoSim using our Sunset Plum Glassmorphism theme, synced to Figma.
+Files changed: `frontend/src/landing/EditorialShowcase.jsx`, `frontend/src/landing/LandingExperience.jsx`, `web/components/auth-split-shell.tsx`, `web/components/password-field.tsx`, `web/app/login/page.tsx`, `web/app/signup/page.tsx`, `web/app/signup/signup-form.tsx`, mirrored `web/components/interactions.css` / `frontend/src/appearance/interactions.css`, mirrored `web/components/appearance.css` / `frontend/src/appearance/appearance.css`.
+Figma sync: Added `AutoSim Sunset Plum Glass — Editorial & Split Auth Spec` frame (`nodeId: 10:42`) in file `ZPVO5EPA9MbOcQlPhaOKHa`.
+Validation: `frontend/` **78/78 tests** + lint + Vite build passed; Docker `web` rebuild passed **43/43 web tests**, `next build`, and `tsc --noEmit`; live Chromium Playwright audit exited 0 (`failureCount: 0`, `errors: []`) and split-screen Login & Landing screenshots visually verified.
+
+## 2026-12-22 — Scope executive dashboard exclusively to Overview workspace
+- **Reason**: User reported that every individual agent workspace (`/workspace/[businessId]/agents/[department]`) was rendering the company-wide Executive KPI strip, Workspace Metrics, Overview charts ("Tasks by department" / "You have the final say"), and the 5-department summary grid, cluttering each department page with non-relevant executive overview cards.
+- **Files changed**: `web/app/workspace/[businessId]/command-center.tsx`.
+- **User-visible behavior**:
+  - **Overview (`/workspace/[businessId]`)**: Continues to display the full executive dashboard (Hero KPI strip, Workspace Metrics, OverviewCharts, 5-department status grid, quick-switch workspace, and approval/task controls).
+  - **Individual Agent Workspaces (`/workspace/[businessId]/agents/[department]`)**: Now render only the selected agent's compact frosted intro banner, `<AgentWorkflow>` (chat & saved history), `<Recommendations>`, `<AgentTools>`, that department's proposal form (or CEO plan builder for CEO), and tasks/reports filtered to that department. Also ensured `hr` is enabled in the proposal form condition whenever `ceo` is enabled.
+- **API / schema / auth changes**: None.
+- **Verification**:
+  - `web/` unit tests: **43/43 passed**.
+  - `next build` (Turbopack) and `tsc --noEmit`: **passed**.
+  - Rebuilt and restarted `docker-web-1` (`docker compose --env-file docker/.env -f docker/docker-compose.yml up -d --build --no-deps web`).
+  - Live Chromium Playwright audit (`verify-autosim-studio.cjs`): exited **0** with `failureCount: 0` and `errors: []`.
+- **Rollback**: Revert `web/app/workspace/[businessId]/command-center.tsx`.
+
+## 2026-12-22 — Restore original landing flow & clean up marquee tiles
+- **Reason**: User feedback and screenshots showed that the added editorial sections (`Built for Founders`, `Departments`, and `Inside AutoSim` sticky-stacking cards) duplicated the Executive Floor / Five Perspectives / Demo Video flow and cropped portraits poorly, while the dual-row marquee included empty `"Executive Studio Environment"` / `"Light Studio Mode"` gradient tiles.
+- **Files changed**: `frontend/src/landing/LandingExperience.jsx`, `frontend/src/landing/EditorialShowcase.jsx`, `frontend/src/appearance/interactions.css`, `web/components/interactions.css`.
+- **User-visible behavior**:
+  - Removed `<ScrollRevealAbout>`, `<EditorialCapabilities>`, and `<StickyProjectStack>` from the landing page so it returns to its original cohesive flow (Hero + Executive Floor → Dual-Row Marquee → Manifesto → Five Perspectives & Narration Player → Process → Demo Video → Bento Grid → Plans → Endgame Divider → Basic Footer).
+  - Removed the blank `"Executive Studio Environment"` and `"Light Studio Mode"` tiles from the dual-row marquee and added aspect-matched `.is-portrait` framing (`object-position: center 16%`) so every executive portrait displays cleanly without clipping faces.
+- **Verification**:
+  - `frontend/` unit tests: **passed**.
+  - `web/` unit tests: **43/43 passed**.
+  - `next build` (Turbopack) & `tsc --noEmit`: **passed**.
+  - Rebuilt and restarted `docker-web-1` (`http://localhost:3000`).
+  - Live Chromium Playwright audit (`verify-autosim-studio.cjs`): **0 failures, 0 console/page errors**.
+- **Rollback**: Revert the 4 files above.
+
+## 2026-12-22 — Single sticky header & Three.js floating 3D geometric Atmosphere
+- **Reason**: User reported a duplicate header bar on the landing page (`.appearance-dock` stacked above `.launch-nav`), wanted the single full header to stay sticky while scrolling, and requested a moving 3D floating geometric layer (cube, torus ring, wavy ribbons, glossy orbs) with scroll/pointer parallax.
+- **Files changed**: `frontend/src/landing/Atmosphere.jsx`, `web/components/workspace-visuals.tsx`, `frontend/src/landing/landing.css`, `web/components/landing/landing.css`, `web/app/globals.css`, `web/components/appearance.css`, `frontend/src/appearance/appearance.css`.
+- **User-visible behavior**:
+  - **Landing page (`/`)**: Only the full pill navbar (`.launch-nav`) renders; `.appearance-dock` is hidden on `/` and `.launch-page` uses `overflow-x: clip` so `.launch-nav` glides smoothly at `top: 14px` during scroll.
+  - **Inner routes (`/login`, `/signup`, `/getting-started`, `/workspace/*`)**: `.site-header` is now a single sticky (`top: 0`) frosted-glass header with the Light/Dark toggle aligned cleanly inside the right edge — no stacked second bar.
+  - **Floating 3D geometric layer (`Atmosphere.jsx`)**: Real-time Three.js WebGL canvas rendering a beveled 3D cube, 3D torus ring, two sinusoidal 3D wavy ribbons, and 7 glossy depth-of-field spheres in Sunset Plum & Sunset Gold with scroll-linked Z-parallax, subtle pointer tilt, Light/Dark reactivity, and automatic pause on tab-hide / reduced motion / motion-off.
+- **Verification**:
+  - `frontend/` unit tests & `web/` unit tests (**43/43**): **passed**.
+  - `next build` (Turbopack) & `tsc --noEmit`: **passed**.
+  - Rebuilt and restarted `docker-web-1`.
+  - Live Chromium Playwright verification: `dockDisplay: "none"`, `navTopAfter: 14` at `scrollY: 1200`, `siteHeaderTop: 0` at `scrollY: 900`, `canvasRect: 1485x928`, `errors: []`.
+- **Rollback**: Revert the 7 files above.
+
+## 2026-12-22 — AutoSim 3D Dot-Matrix Cinema WebGL Background (`Atmosphere.jsx`)
+- **Reason**: User referenced `fuck-2020-main` (`spite/F*MMXX`) and requested a comparable WebGL 3D background adapted specifically to AutoSim.
+- **Files changed**: `frontend/src/landing/Atmosphere.jsx`.
+- **User-visible behavior**:
+  - Added a rotating 360° curved 3D **LED Dot-Matrix Telemetry Cylinder** (`ShaderMaterial`) displaying glowing dot-matrix AutoSim telemetry (`AUTOSIM · EXECUTIVE STUDIO · CEO · FINANCE · MARKETING · HR · OPERATIONS · FOUNDER APPROVED // MULTI-AGENT BOARDROOM // SIMULATED LEDGER // IDEA -> MVP -> LAUNCH -> SCALE`).
+  - Added **64 instanced swirling 3D data shards** (`InstancedMesh`) orbiting through the background volume alongside our beveled 3D cube, 3D torus ring, two sinusoidal 3D wavy ribbons, and glossy 3D orbs with scroll-linked Z-parallax and pointer camera sway.
+  - Added a refined single-pass **radial chromatic aberration & optical vignette post-processing shader** (`WebGLRenderTarget` + fullscreen `ShaderMaterial`) in Sunset Plum & Sunset Gold, responsive to Light/Dark mode and automatically paused on `Motion off`, `prefers-reduced-motion`, or hidden tabs.
+- **Verification**:
+  - `frontend/` unit tests & `web/` unit tests (**43/43**): **passed**.
+  - `next build` (Turbopack) & `tsc --noEmit`: **passed**.
+  - Rebuilt and restarted `docker-web-1` (`http://localhost:3000`).
+  - Live Chromium WebGL audit: **0 console/page errors**, visually verified top and mid-scroll screenshots.
+- **Rollback**: Revert `frontend/src/landing/Atmosphere.jsx`.
+
+## 2026-12-22 — App-wide 3D F*MMXX Cinema Chamber & Landing-First Local Auth Flow
+- **Reason**: User noted the 3D background was barely visible across inner interfaces (`.workspace-effects` and `.classic-workspace-effects` had `opacity: .2` multiplying `.studio-ambient-canvas` `opacity: .32` down to `6.4%`), asked to enrich the background further using `fuck-2020-main`, and requested that opening the app locally always shows the landing page first followed by the sign-in page when clicking Sign in.
+- **Files changed**: `frontend/src/landing/Atmosphere.jsx`, `frontend/src/components/PublicLayout.jsx`, `frontend/src/components/layout.css`, `web/app/globals.css`, `web/app/login/page.tsx`, `web/components/appearance.css`, `frontend/src/appearance/appearance.css`.
+- **User-visible behavior**:
+  - **Enhanced `Atmosphere.jsx` (adapted from `fuck-2020-main` `cylinder-material.js`, `dark-banner.js`, `sakura.js`, `chromatic-aberration.js`)**: Added an enclosing reflective ribbed 3D architectural chamber with dual specular rim lights & projected dot-matrix reflections, double counter-rotating 360° curved LED dot-matrix telemetry rings, 96 instanced swirling 3D data shards, floating 3D geometric sculptures, subtle pointer camera banking, and a radial chromatic aberration + 4-tap optical bloom post-processing pass.
+  - **Visible on every interface**: Raised `.workspace-effects` and `.classic-workspace-effects` wrapper opacity from `0.2` to `1` and tuned `.studio-ambient-canvas` opacity (`0.90` dark / `0.66` light on landing; `0.64` dark / `0.44` light on inner routes), and mounted `<Atmosphere>` in Vite's `PublicLayout.jsx`.
+  - **Landing-first + Sign-in page always accessible**: Opening `http://localhost:3000/` always shows the Landing Page first, and clicking **Sign in** always opens `/login` (displaying a non-blocking banner with a direct link to `/workspace` if already signed in, rather than silently skipping the sign-in page).
+- **Verification**:
+  - `frontend/` unit tests & `web/` unit tests (**43/43**): **passed**.
+  - `next build` (Turbopack) & `tsc --noEmit`: **passed**.
+  - Rebuilt and restarted `docker-web-1` (`http://localhost:3000`).
+  - Live Chromium WebGL audit across `/`, `/login`, `/signup`, and `/getting-started`: **0 console/page errors**, `wrapperOpacity: 1`, `canvasOpacity: 0.64–1.0`, visually confirmed on `login-3d-chamber.png` and `guide-3d-chamber.png`.
+- **Rollback**: Revert the 7 files above.

@@ -357,7 +357,22 @@ export default function CommandCenter({
             Open 3D Boardroom <Icon name="chevron" />
           </a>
         </section>
-        {initialDepartment&&<div className="agent-workspace-intro"><Avatar agent={initialDepartment} caption={`${labels[initialDepartment]} avatar`}/><div><h2>Your {labels[initialDepartment]} working space</h2><p>{initialDepartment==="ceo"?"Use the planning form below to review goals and assignments. CEO review is separate from your final owner approval.":"Use the proposal form below for simulated work. Review execution mode and reasoning policy before sending requests."} Open Automation & knowledge for jobs, deadlines and documents.</p><AgentWorkflow businessId={business.id} role={initialDepartment}/>{initialDepartment!=="strategy"&&<details><summary>Earlier saved recommendation records</summary><Recommendations businessId={business.id} role={initialDepartment}/></details>}<a href={`/workspace/${encodeURIComponent(business.id)}/automation`}>Open automation & knowledge</a></div></div>}
+        {initialDepartment&&(
+          <>
+            <div className="agent-workspace-intro">
+              <Avatar agent={initialDepartment} caption={`${labels[initialDepartment]} avatar`}/>
+              <div>
+                <h2>Your {labels[initialDepartment]} working space</h2>
+                <p>{initialDepartment==="ceo"?"Use the planning form below to review goals and assignments. CEO review is separate from your final owner approval.":"Use the proposal form below for simulated work. Review execution mode and reasoning policy before sending requests."} Open Automation &amp; knowledge for jobs, deadlines and documents.</p>
+                <a href={`/workspace/${encodeURIComponent(business.id)}/automation`}>Open automation &amp; knowledge →</a>
+              </div>
+            </div>
+            <div className="agent-workspace-body">
+              <AgentWorkflow businessId={business.id} role={initialDepartment}/>
+              {initialDepartment!=="strategy"&&<details className="agent-saved-recs"><summary>Earlier saved recommendation records</summary><Recommendations businessId={business.id} role={initialDepartment}/></details>}
+            </div>
+          </>
+        )}
         <p className="demo-label">
           Simulation workspace · Department actions change simulated business
           state. Real email, hiring, purchasing and social publication are not
@@ -404,6 +419,8 @@ export default function CommandCenter({
             </a>
           </div>
         )}
+        {!initialDepartment && (
+        <>
         <section aria-label="Executive KPI strip" className="hero-kpi-strip">
           <article className="hero-kpi-card">
             <div className="hero-kpi-top">
@@ -420,11 +437,11 @@ export default function CommandCenter({
           {MOCK_DATA.kpiPreviews.map((kpi) => {
             const isDown = kpi.delta.trim().startsWith("-");
             const strokeMap: Record<string, string> = {
-              emerald: "#10b981",
-              cyan: "#06b6d4",
-              purple: "#a47deb",
-              amber: "#f59e0b",
-              rose: "#f43f5e",
+              emerald: "var(--app-ok-ink, #10b981)",
+              cyan: "var(--app-info-ink, #06b6d4)",
+              purple: "var(--app-accent, #a47deb)",
+              amber: "var(--app-warn-ink, #f59e0b)",
+              rose: "var(--app-danger-ink, #f43f5e)",
             };
             return (
               <article className="hero-kpi-card" key={kpi.id}>
@@ -493,6 +510,8 @@ export default function CommandCenter({
             <small>Approval can execute an eligible action.</small>
           </aside>
         </div>
+        </>
+        )}
         {!initialDepartment&&<WorkforceEditor business={business}/>}
         {agentTools}
         <section className="card wide" id="departments">
@@ -520,7 +539,7 @@ export default function CommandCenter({
               </button>
             ))}
           </div>}
-          {data.agents.error ? (
+          {!initialDepartment && (data.agents.error ? (
             <p role="alert" className="error">
               Agent status: {data.agents.error}
             </p>
@@ -532,7 +551,7 @@ export default function CommandCenter({
                   <article key={key} className="department-card">
                     <h3>{labels[key]}</h3>
                     <p>
-                      {(business.enabled_agents.includes(key)||(key==='strategy'&&business.enabled_agents.includes('ceo')))
+                      {(business.enabled_agents.includes(key)||((key==='strategy'||key==='hr')&&business.enabled_agents.includes('ceo')))
                         ? "Enabled"
                         : "Disabled"}{" "}
                       ·{" "}
@@ -554,10 +573,10 @@ export default function CommandCenter({
                   </article>
                 ))}
             </div>
-          )}
+          ))}
           {department !== "all" &&
             department !== "ceo" && department !== "strategy" &&
-            business.enabled_agents.includes(department) && (
+            (business.enabled_agents.includes(department) || (department === "hr" && business.enabled_agents.includes("ceo"))) && (
               <form
                 key={department}
                 onSubmit={(e) => {

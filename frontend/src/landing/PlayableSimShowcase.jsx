@@ -93,7 +93,7 @@ export function PlayableHeroHud() {
         <svg width="130" height="32" viewBox="0 0 130 32" aria-hidden="true">
           <polyline
             fill="none"
-            stroke="#10b981"
+            stroke="var(--app-ok-ink, #10b981)"
             strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -257,18 +257,26 @@ export function EndgameDivider() {
           <strong>{stage.label}</strong>
         </div>
         <svg width="100%" height="68" viewBox="0 0 1200 68" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="ux-light-curve" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#a34054" />
+              <stop offset="55%" stopColor="#ed9e59" />
+              <stop offset="100%" stopColor="#fbf4f2" />
+            </linearGradient>
+          </defs>
           <path
             d="M 20 58 Q 360 56, 620 44 T 1180 10"
             fill="none"
-            stroke="#10b981"
-            strokeWidth="2.5"
+            stroke="url(#ux-light-curve)"
+            strokeWidth="3.2"
+            style={{ filter: 'drop-shadow(0 0 8px rgba(237, 158, 89, 0.65))' }}
           />
           <line
             x1={scrubberX}
             y1="4"
             x2={scrubberX}
             y2="66"
-            stroke="#e6d6ba"
+            stroke="var(--app-accent, #e6d6ba)"
             strokeWidth="1.5"
             strokeDasharray="4 4"
           />
@@ -281,11 +289,11 @@ export function EndgameDivider() {
 export function EndgameOutcomeControl({ signupHref }) {
   const [outcome, setOutcome] = useState('ipo');
   return (
-    <div style={{ gridColumn: '1 / -1' }}>
+    <div className="endgame-outcome-panel">
       <div className="endgame-outcome-controls" role="group" aria-label="Simulate your outcome">
         <button
           type="button"
-          className="endgame-outcome-btn ipo"
+          className="endgame-outcome-btn ipo ux-toggle-squash"
           aria-pressed={outcome === 'ipo'}
           onClick={() => setOutcome('ipo')}
         >
@@ -293,7 +301,7 @@ export function EndgameOutcomeControl({ signupHref }) {
         </button>
         <button
           type="button"
-          className="endgame-outcome-btn pivot"
+          className="endgame-outcome-btn pivot ux-toggle-squash"
           aria-pressed={outcome === 'pivot'}
           onClick={() => setOutcome('pivot')}
         >

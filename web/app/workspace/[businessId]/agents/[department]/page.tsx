@@ -12,5 +12,5 @@ export default async function AgentPage({params}:{params:Promise<{businessId:str
  let business:Business;
  try{business=await backend(`/api/businesses/${encodeURIComponent(businessId)}`)}catch(error){return <section className="card"><h1>Department workspace unavailable</h1><p role="alert">{error instanceof Error?error.message:'Could not load this business.'}</p><a href="/workspace">Return to your businesses</a></section>}
  const role=department as Department;const [initial,tools]=await Promise.all([readWorkspace(businessId),readAgentTools(businessId,role)]);
- return <CommandCenter key={`${businessId}:${role}`} business={business} initial={initial} initialDepartment={role} agentTools={<AgentTools businessId={businessId} department={role} initial={tools} enabled={business.enabled_agents.includes(role)||(role==='strategy'&&business.enabled_agents.includes('ceo'))}/>}/>;
+ return <CommandCenter key={`${businessId}:${role}`} business={business} initial={initial} initialDepartment={role} agentTools={<AgentTools businessId={businessId} department={role} initial={tools} enabled={business.enabled_agents.includes(role)||((role==='strategy'||role==='hr')&&business.enabled_agents.includes('ceo'))}/>}/>;
 }

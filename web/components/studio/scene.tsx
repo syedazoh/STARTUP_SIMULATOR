@@ -170,7 +170,7 @@ export default function Scene({
           <Icon name="cube" size={15} />
           {transfer?.source === "visual preview"
             ? "Visual preview · synthetic"
-            : "Executive floor"}
+            : "Executive Boardroom"}
         </span>
         <div className="scene-view-controls">
           <button
@@ -317,10 +317,10 @@ export default function Scene({
           </div>
         ) : (
           <span>
-            <i className="status-dot" /> Select an avatar to see its work
+            <i className="status-dot" /> Click any executive to inspect their work
           </span>
         )}
-        <span>Drag to orbit</span>
+        <span>Drag to look around</span>
       </div>
     </section>
   );

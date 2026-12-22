@@ -5,27 +5,28 @@
   display: inline-flex;
   padding: 2px;
   border-radius: 8px;
-  background: rgba(21, 17, 29, 0.8);
-  border: 1px solid rgba(240, 233, 223, 0.14);
+  background: var(--app-raised);
+  border: 1px solid var(--app-line);
 }
 .room-view-toggle button {
   border: 0;
   background: transparent;
-  color: var(--muted, #b7a9c7);
+  color: var(--app-muted);
   padding: 5px 10px;
   border-radius: 6px;
   font-size: 12px;
   cursor: pointer;
 }
 .room-view-toggle button[aria-pressed="true"] {
-  background: rgba(164, 125, 235, 0.25);
-  color: var(--text, #f0e9df);
+  background: var(--app-panel);
+  color: var(--app-ink);
+  border: 1px solid var(--app-line);
 }
 .room-timeline-fallback {
-  border-radius: 14px;
+  border-radius: var(--app-radius, 14px);
   padding: 16px;
-  background: rgba(21, 17, 29, 0.82);
-  border: 1px solid rgba(240, 233, 223, 0.1);
+  background: var(--app-panel);
+  border: 1px solid var(--app-line);
 }
 .room-timeline-list {
   display: grid;
@@ -40,5 +41,7 @@
   align-items: center;
   padding: 10px 12px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--app-subtle);
+  border: 1px solid var(--app-line);
+  color: var(--app-ink);
 }

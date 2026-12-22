@@ -1,4 +1,3 @@
-import FooterSculpture from '../appearance/FooterSculpture'
 import {useAppearance} from '../appearance/Appearance'
 import Atmosphere from '../landing/Atmosphere';
 import { useEffect, useLayoutEffect, useState } from 'react'
@@ -10,7 +9,7 @@ import BusinessSwitcher from './BusinessSwitcher'
 import './layout.css'
 
 const loadThree=()=>import('three')
-const agentLinks=[['ceo','CEO'],['finance','Finance'],['marketing','Marketing'],['strategy','Strategy'],['operations','Operations']]
+const agentLinks=[['ceo','CEO'],['finance','Finance'],['marketing','Marketing'],['hr','HR'],['operations','Operations']]
 const primary=[['dashboard','◫','Command Center'],['boardroom','◉','3D Boardroom'],['decision-log','☷','Decision History'],['memory-inspector','◇','Agent Memory'],['profile','▤','Business Profile']]
 export default function Layout(){
  const { businessId }=useParams()
@@ -28,16 +27,16 @@ export default function Layout(){
    <button className="hq-mobile-trigger" aria-expanded={open} aria-controls="hq-nav" onClick={()=>setOpen(!open)} type="button">{open?'Close menu':'☰ Menu'}</button>
    {open&&<button className="hq-mobile-scrim" onClick={()=>setOpen(false)} aria-label="Close navigation" type="button"/>}
    <aside id="hq-nav" className={'hq-sidebar '+(open?'hq-sidebar-open':'')}>
-     <Link to={`/b/${businessId}/dashboard`} className="hq-brand" onClick={()=>setOpen(false)}><span>✦</span><div><strong>Startup Simulator</strong><small>EXECUTIVE HEADQUARTERS</small></div></Link>
+     <Link to={`/b/${businessId}/dashboard`} className="hq-brand" onClick={()=>setOpen(false)}><span>✦</span><div><strong>AutoSim</strong><small>EXECUTIVE STUDIO</small></div></Link>
      <div className="hq-switcher"><BusinessSwitcher/></div>
      <nav aria-label="Workspace navigation">
        <small className="hq-nav-heading">WORKSPACE</small>
        {primary.map(([route,icon,label])=><NavLink key={route} to={`/b/${businessId}/${route}`} end={route==='dashboard'} className={({isActive})=>'hq-nav-link '+(isActive?'active':'')} onClick={()=>setOpen(false)}><span aria-hidden="true">{icon}</span>{label}</NavLink>)}
-       <small className="hq-nav-heading hq-nav-agents">EXECUTIVE AGENTS</small><Link className="hq-nav-link" to={`/b/${businessId}/agents/hr`}>Legacy HR records</Link>
+       <small className="hq-nav-heading hq-nav-agents">EXECUTIVE AGENTS</small>
        {agentLinks.map(([key,label])=><NavLink key={key} to={`/b/${businessId}/agents/${key}`} className={({isActive})=>'hq-nav-link '+(isActive?'active':'')} onClick={()=>setOpen(false)}><span aria-hidden="true" className={'hq-agent-dot hq-'+key}/>{label}</NavLink>)}
      </nav>
-     <div className="hq-sidebar-footer"><Link to="/getting-started">Product demo &amp; quick start</Link>{isAdmin&&<Link to="/admin">Admin workspace ↗</Link>}<button type="button" onClick={doLogout}>Sign out ↗</button>{logoutError&&<p role="alert">{logoutError}</p>}</div>
+     <div className="hq-sidebar-footer"><Link to="/getting-started">User guide &amp; demo</Link>{isAdmin&&<Link to="/admin">Admin workspace ↗</Link>}<button type="button" onClick={doLogout}>Sign out ↗</button>{logoutError&&<p role="alert">{logoutError}</p>}</div>
    </aside>
-   <div className="hq-workspace"><div className="classic-workspace-effects"><Atmosphere loadThree={loadThree} enabled={backgroundMotion&&preferences.motion&&!reduced} theme={theme}/></div><Outlet key={businessId}/><footer className="classic-workspace-footer"><FooterSculpture loadThree={loadThree}/><div><Link to={`/b/${businessId}/dashboard`}>Startup Simulator</Link><h2>Your direction.<br/><em>A whole team behind it.</em></h2><p>Open the proposal, make the decision, then follow the recorded result.</p></div><nav aria-label="Workspace footer"><Link to={`/b/${businessId}/dashboard`}>Command center</Link><Link to={`/b/${businessId}/boardroom`}>3D Boardroom</Link><Link to={`/b/${businessId}/agents/ceo`}>CEO workspace</Link><Link to="/getting-started">Video & written guide</Link></nav></footer><button className="classic-motion-toggle" disabled={reduced||!preferences.motion} aria-pressed={backgroundMotion&&preferences.motion&&!reduced} onClick={()=>{setBackgroundMotion(!backgroundMotion);try{localStorage.setItem('startup-workspace-motion',backgroundMotion?'off':'on')}catch{}}}>Background motion {backgroundMotion&&preferences.motion&&!reduced?'on':'off'}</button></div>
+   <div className="hq-workspace"><div className="classic-workspace-effects"><Atmosphere loadThree={loadThree} enabled={backgroundMotion&&preferences.motion&&!reduced} theme={theme}/></div><Outlet key={businessId}/><footer className="classic-workspace-footer basic-footer"><div className="basic-footer-brand"><Link to={`/b/${businessId}/dashboard`}>Startup Simulator</Link><span>Simulated workspace — results stay separate from real-world outcomes.</span></div><nav aria-label="Workspace footer"><Link to={`/b/${businessId}/dashboard`}>Command Center</Link><Link to={`/b/${businessId}/boardroom`}>3D Boardroom</Link><Link to={`/b/${businessId}/agents/ceo`}>CEO workspace</Link><Link to="/getting-started">Guide</Link></nav></footer><button className="classic-motion-toggle" disabled={reduced||!preferences.motion} aria-pressed={backgroundMotion&&preferences.motion&&!reduced} onClick={()=>{setBackgroundMotion(!backgroundMotion);try{localStorage.setItem('startup-workspace-motion',backgroundMotion?'off':'on')}catch{}}}>Background motion {backgroundMotion&&preferences.motion&&!reduced?'on':'off'}</button></div>
  </div>
 }

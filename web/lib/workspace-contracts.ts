@@ -1,9 +1,9 @@
 /** Commands exposed by the Next workspace. Live publishing is deliberately absent. */
-export type Department = 'ceo'|'finance'|'marketing'|'operations'|'strategy'|'hr';
-export const departments:readonly Department[]=['ceo','finance','marketing','operations','strategy'];
-export const allDepartments:readonly Department[]=[...departments,'hr'];
+export type Department = 'ceo'|'finance'|'marketing'|'operations'|'hr'|'strategy';
+export const departments:readonly Department[]=['ceo','finance','marketing','operations','hr'];
+export const allDepartments:readonly Department[]=[...departments,'strategy'];
 export type Operator = Exclude<Department,'ceo'|'strategy'>;
-export const labels:Record<Department,string>={ceo:'CEO',finance:'Finance',marketing:'Marketing',operations:'Operations',strategy:'Strategy',hr:'HR (legacy)'};
+export const labels:Record<Department,string>={ceo:'CEO',finance:'Finance',marketing:'Marketing',operations:'Operations',hr:'HR',strategy:'Strategy (legacy)'};
 export type Task = {
   id: string;
   business_id: string;

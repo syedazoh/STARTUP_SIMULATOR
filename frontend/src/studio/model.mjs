@@ -3,41 +3,46 @@ export const AGENTS = [
   {
     id: "ceo",
     label: "CEO",
-    role: "Strategy & direction",
-    color: "#d9c6a4",
-    position: [0, 0, -3.2],
+    role: "Company Leader",
+    color: "#7667f8",
+    avatar: "/agents/ceo.jpg",
+    position: [0, 0, -2.5],
   },
   {
     id: "finance",
     label: "Finance",
-    role: "Budgets & review",
-    color: "#b8a0ff",
-    position: [-3.7, 0, -1.1],
+    role: "Money & Budgets",
+    color: "#35d0c2",
+    avatar: "/agents/finance.jpg",
+    position: [-3.15, 0, -0.5],
   },
   {
     id: "marketing",
     label: "Marketing",
-    role: "Campaigns & growth",
-    color: "#dd98e8",
-    position: [3.7, 0, -1.1],
+    role: "Growth & Campaigns",
+    color: "#e98275",
+    avatar: "/agents/marketing.jpg",
+    position: [3.15, 0, -0.5],
   },
   {
-    id: "strategy",
-    label: "Strategy",
-    role: "Growth & positioning",
-    color: "#e5b8a2",
-    position: [-2.9, 0, 2.5],
+    id: "hr",
+    label: "HR",
+    role: "People & Hiring",
+    color: "#63a9ef",
+    avatar: "/agents/hr.jpg",
+    position: [-2.45, 0, 1.9],
   },
   {
     id: "operations",
     label: "Operations",
-    role: "Delivery & resources",
-    color: "#9eb6ed",
-    position: [2.9, 0, 2.5],
+    role: "Daily Operations",
+    color: "#f2b866",
+    avatar: "/agents/operations.jpg",
+    position: [2.45, 0, 1.9],
   },
 ];
-const LEGACY_HR = {id:"hr",label:"HR",role:"Legacy people records",color:"#e5b8a2",position:[-2.9,0,2.5]};
-const ALL_AGENTS = [...AGENTS, LEGACY_HR];
+const LEGACY_STRATEGY = {id:"strategy",label:"Strategy",role:"Legacy analysis records",color:"#e7c99b",avatar:"/agents/ceo.jpg",position:[0,0,-2.5]};
+const ALL_AGENTS = [...AGENTS, LEGACY_STRATEGY];
 export const humanize = (value) =>
   String(value || "unknown")
     .replaceAll("_", " ")
@@ -141,12 +146,12 @@ export function previewTransfers() {
       "Budget review",
       "Share the campaign budget limits",
     ],
-    ["marketing", "strategy", "Positioning request", "Compare launch positioning"],
+    ["marketing", "hr", "Staffing request", "Check launch support headcount"],
     [
-      "strategy",
+      "hr",
       "operations",
-      "Positioning handoff",
-      "Share the launch assumptions",
+      "Hiring handoff",
+      "Share onboarding timeline assumptions",
     ],
     ["operations", "finance", "Cost review", "Review delivery resource costs"],
     [
@@ -174,8 +179,8 @@ export function previewTransfers() {
       "Delivery handoff",
       "Coordinate the launch schedule",
     ],
-    ["operations", "strategy", "Readiness update", "Confirm launch support coverage"],
-    ["strategy", "ceo", "Strategy update", "Share the launch positioning brief"],
+    ["operations", "hr", "Readiness update", "Confirm launch staffing coverage"],
+    ["hr", "ceo", "People update", "Share the team readiness brief"],
   ].map(([sender, receiver, label, title], i) => ({
     id: `preview-${i + 1}`,
     sender,

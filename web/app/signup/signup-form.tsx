@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { signup } from "../actions";
 import { Submit } from "../../components/submit";
+import PasswordField from "../../components/password-field";
 
 function scorePassword(value: string): { score: number; label: string; tone: string } {
   if (!value) return { score: 0, label: "Enter at least 8 characters", tone: "muted" };
@@ -20,11 +21,11 @@ export default function SignupForm() {
   const [password, setPassword] = useState("");
   const strength = useMemo(() => scorePassword(password), [password]);
   const barColors: Record<string, string> = {
-    muted: "rgba(255,255,255,0.12)",
-    rose: "#f43f5e",
-    amber: "#f59e0b",
-    cyan: "#06b6d4",
-    emerald: "#10b981",
+    muted: "var(--app-line)",
+    rose: "var(--app-danger-ink)",
+    amber: "var(--app-warn-ink)",
+    cyan: "var(--app-info-ink)",
+    emerald: "var(--app-ok-ink)",
   };
 
   return (
@@ -39,16 +40,12 @@ export default function SignupForm() {
         required
       />
       <label htmlFor="password">Password</label>
-      <input
+      <PasswordField
         id="password"
         name="password"
-        type="password"
-        minLength={8}
-        maxLength={128}
         autoComplete="new-password"
         value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        required
+        onChange={setPassword}
       />
       <div aria-live="polite" style={{ marginTop: 6, marginBottom: 12 }}>
         <div
@@ -68,7 +65,7 @@ export default function SignupForm() {
                 background:
                   strength.score >= step
                     ? barColors[strength.tone]
-                    : "rgba(255,255,255,0.1)",
+                    : "var(--app-raised)",
                 transition: "background 180ms ease",
               }}
             />

@@ -1,86 +1,54 @@
-/* User-approved replacement theme. Compatibility tokens retain existing component APIs. */
-:root{color-scheme:dark;--brand-emerald:#a47deb;--brand-emerald-dark:#7549b4;--brand-champagne:#e6d6ba;--brand-lavender:#c0a1ed;--brand-ivory:#100c16;--brand-text:#f0e9df;--brand-muted:#b7a3c8}body{background:#100c16;color:#f0e9df}::selection{background:#8053b9;color:#fff7ec}*{scrollbar-width:thin;scrollbar-color:#695077 #181020}input,textarea{caret-color:#d6b8fc}.hq-sidebar{background:#140f1c!important;border-color:#382740!important}.hq-brand,.hq-nav-item,.hq-agent-link,.hq-sidebar a{color:#d7c0e9!important}.hq-sidebar small,.hq-sidebar label,.hq-sidebar p{color:#bba3cc!important}.hq-sidebar .active{background:linear-gradient(110deg,#64408e,#392246)!important;color:#fff3e5!important}.hq-main,.hq-app-shell,.hq-dashboard,.immersive-room{background:#100c16!important;color:#f0e9df!important}.hq-page-header h1,.immersive-room-header h1{color:#f0e9df}.hq-page-header p,.immersive-room-header p{color:#baa5cb!important}.hq-kicker{display:none!important}.hq-dashboard .hq-kpi,.hq-dashboard .hq-header-status,.hq-dashboard .hq-activity,.hq-dashboard .hq-review-section,.hq-dashboard .hq-mini-agents,.hq-dashboard .hq-analytics,.immersive-room-detail,.room-conversation{background:#1b1424!important;border-color:#3c2a48!important;color:#eee0f7!important;box-shadow:none!important}.hq-kpi>strong,.hq-mini-agents a,.hq-section-header a,.hq-control-title button,.room-open-agent,.room-filters button,.immersive-room-controls a{color:#cfabef!important}.hq-kpi>span,.hq-kpi>small,.hq-header-status small,.hq-event p,.hq-event time,.hq-roster-link small,.room-empty,.room-facts dt,.room-conversation-heading p,.room-event p,.room-event time{color:#bda4ce!important}.hq-command-brief{background:linear-gradient(115deg,#3d2553,#271a34 75%)!important;border-color:#65447c!important}.hq-command-brief p{color:#c5b0d6!important}.hq-command-agent-pill{background:#23162f!important;color:#e5d3f1!important;border-color:#64437b!important}.hq-command-boardroom-link,.room-open-agent{background:#7951a6!important;color:#fff4ea!important}.hq-event,.room-event,.room-facts>div{border-color:#3b2947!important}.hq-event pre,.room-event pre{background:#291b35!important;color:#e3d1f0!important}.hq-event-icon,.hq-quiet-badge,.room-status,.room-filters button[aria-pressed=true]{background:#3c2452!important;color:#d3b1ef!important}.immersive-room-roster button,.immersive-room-detail .room-tasks article{background:#25192f!important;color:#e9d8f5!important;border-color:#67467d!important}.immersive-room-roster button.active{background:#4b2b64!important}.room-spotlight-heading h2,.room-conversation-heading h2{color:#f2e5fa!important}.hq-mobile-trigger{background:#3f2757!important;color:#f6e5ff!important}.hq-app-shell .bg-white,.public-app .bg-white{background-color:#1c1425!important}.hq-app-shell .bg-gray-50,.public-app .bg-gray-50{background:#120d1a!important}.hq-app-shell .text-gray-900,.public-app .text-gray-900{color:#f0e9df!important}.hq-app-shell .text-gray-700,.public-app .text-gray-700,.hq-app-shell .text-gray-600,.hq-app-shell .text-gray-500{color:#c4b1d4!important}.hq-app-shell .border-gray-200,.public-app .border-gray-200{border-color:#4b345b!important}.hq-app-shell input,.hq-app-shell select,.hq-app-shell textarea,.public-app input{background:#21152d!important;color:#f3e5fc!important;border-color:#79548d!important}.hq-app-shell input::placeholder,.public-app input::placeholder{color:#bba5cd!important}.public-app{background:#110c18!important;color:#f0e9df!important}.public-nav,.public-header{background:#17101f!important;color:#ead8f5!important;border-color:#3e2b4b!important}.public-nav a{color:#d5bde8!important}.hq-alert{background:#402334!important;color:#f7d4e1!important}button:focus-visible,a:focus-visible{outline-color:#d8b8fb!important}
+/* Unified Night Studio base — defers all colors to shared appearance.css tokens so light & dark modes stay coordinated. */
+:root{
+  --brand-emerald:var(--app-accent,#a47deb);
+  --brand-emerald-dark:var(--app-action,#7549b4);
+  --brand-champagne:var(--app-accent,#e6d6ba);
+  --brand-lavender:var(--app-accent,#c0a1ed);
+  --brand-ivory:var(--app-bg,#0d0b12);
+  --brand-text:var(--app-ink,#f4efe7);
+  --brand-muted:var(--app-muted,#cbbed7);
+  --font-display:"Space Grotesk",system-ui,sans-serif;
+  --font-sans:"Inter",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,monospace;
+  --status-emerald:var(--app-ok-ink,#7ef0c2);
+  --status-amber:var(--app-warn-ink,#fcd670);
+  --status-rose:var(--app-danger-ink,#ffc2cf);
+  --status-cyan:var(--app-info-ink,#7be8fc);
+}
 @font-face{font-family:'Studio Sans';src:url('/fonts/studio-sans.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
-.hq-app-shell,.public-app,.hq-app-shell h1,.hq-app-shell h2,.hq-app-shell h3,.public-app h1,.public-app h2,.public-app h3{font-family:'Studio Sans',Inter,system-ui,sans-serif}
-.marketing-site{background:#100c16!important;color:#f0e9df!important}.marketing-site em,.marketing-site .card-link,.marketing-site .feature-icon,.marketing-site .marketing-footer a{color:#c5a0ee!important}.marketing-site .eyebrow{display:none}.marketing-site .hero-copy>p,.marketing-site .section-heading p,.marketing-site .executive-card p,.marketing-site .step-card p,.marketing-site .feature-tile p,.marketing-site .product-preview p,.marketing-site .hero-world-agent p,.marketing-site .hero-proof,.marketing-site .world-caption,.marketing-site .marketing-footer{color:#bda7cf!important}.marketing-site .team-section,.marketing-site .feature-section{background:#17101f!important}.marketing-site .hero-world-agent,.marketing-site .executive-card,.marketing-site .step-card,.marketing-site .feature-tile,.marketing-site .preview-card{background:#24182f!important;color:#edddf7!important;box-shadow:none!important;border-color:#5d3e74!important}.marketing-site .executive-card-active{background:#3b2450!important;border-color:#b385df!important}.marketing-site .preview-stat-row div{background:#342044!important}.marketing-site .preview-stat-row strong,.marketing-site .preview-message b{color:#d7b4fa!important}.marketing-site .preview-bar,.marketing-site .preview-stat-row small,.marketing-site .preview-disclaimer{color:#bca2d0!important;border-color:#65487b!important}.marketing-site .button-primary,.public-header nav .public-register{background:linear-gradient(110deg,#8155b6,#5e367d)!important;color:#fff2e8!important}.marketing-site .button-outline{background:#281b34!important;border-color:#79578f!important;color:#ddc3f4!important}.marketing-site .marketing-cta{background:linear-gradient(120deg,#3c2257,#23132f)!important}.public-header .public-brand,.public-header nav a{color:#ead6f9!important}.public-header .public-brand small{color:#bfa7d0!important}.public-brand-mark{background:#61407f!important;color:#e8d5b6!important}.marketing-site .world-caption small{color:#bba1d0!important}
-/* Boardroom readability: metadata is information, not decorative low-contrast ink. */
-.immersive-room-header p,.room-conversation-heading p,.immersive-room-detail .room-spotlight-heading p,.immersive-room-detail .room-empty,.room-event p{font-size:15px!important;color:#ddcfe8!important;line-height:1.75}
-.immersive-room-controls,.immersive-room-detail h3,.immersive-room-roster button,.room-open-agent,.room-filters button{font-size:14px!important}
-.immersive-room-detail h3{color:#f5edf9!important;line-height:1.6}
-.immersive-room-detail .room-tasks article span{font-size:14px;color:#e0bfff;font-weight:600;line-height:1.6}
-.immersive-room-detail .room-tasks article strong{font-size:15px;color:#fff4ff;line-height:1.6}
-.immersive-room-detail .room-tasks article small{display:block;font-size:14px;color:#d7c4e5;line-height:1.7;overflow-wrap:anywhere}
-.immersive-room-detail .room-facts>div,.room-event strong,.room-event details{font-size:14px;color:#e7d8f0}
-.immersive-room-detail .room-facts dt,.room-event time{color:#d4bfe2!important;font-size:14px}
-.immersive-room-detail .room-facts dd{color:#fff4ff;margin:0}
-.immersive-room-detail,.immersive-room-stage,.room-conversation{min-width:0}.room-spotlight-heading>div{min-width:0}
-@media(max-width:1450px){.immersive-room-layout{grid-template-columns:1fr}.immersive-room-detail{max-height:none}}
-
-/* Reading baseline across public pages, forms, navigation and operational tables. */
-body{font-size:16px;line-height:1.65}
-.text-xs{font-size:14px!important;line-height:1.55!important}.text-sm{font-size:15px!important;line-height:1.6!important}
-.hq-app-shell :is(.text-gray-400,.text-gray-500,.text-gray-600),.public-app :is(.text-gray-400,.text-gray-500,.text-gray-600){color:#d4c3e1!important}
+body{font-family:var(--font-sans);font-size:16px;line-height:1.65;background:var(--app-bg,#0d0b12);color:var(--app-ink,#f4efe7)}
+h1,h2,h3,.hq-kpi-value,.metric strong{font-family:var(--font-display)}
+.tabular-nums,code,pre,.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.hq-app-shell,.public-app,.hq-app-shell h1,.hq-app-shell h2,.hq-app-shell h3,.public-app h1,.public-app h2,.public-app h3{font-family:'Studio Sans',var(--font-display),system-ui,sans-serif}
+.hq-kicker{display:none!important}
+.text-xs{font-size:14px!important;line-height:1.55!important}
+.text-sm{font-size:15px!important;line-height:1.6!important}
 .hq-sidebar :is(a,button,select){font-size:15px!important}
 .hq-app-shell :is(input,select,textarea),.public-app :is(input,select,textarea){font-size:16px}
 :where(p,td,dd,pre){overflow-wrap:anywhere}
 [hidden]{display:none!important}
-/* Keep custom timeline surfaces consistent with the dark reading palette. */
-.room-event,.hq-event{background:#241a2e!important;color:#f0e5f7!important}
-.room-event strong,.room-event summary{color:#f0e5f7!important}
-.room-event-marker{background:#46305b;color:#ecd9ff}
-.immersive-room-controls a{background:#2b1c39!important;border-color:#8b6da3!important;color:#f0e1fc!important}
-.immersive-room-controls>span{color:#d4c3e1}
-
-
-/* Executive Studio Typography & Glassmorphism Enhancements */
-:root {
-  --font-display: "Space Grotesk", system-ui, sans-serif;
-  --font-sans: "Inter", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --status-emerald: #10b981;
-  --status-amber: #f59e0b;
-  --status-rose: #f43f5e;
-  --status-cyan: #06b6d4;
-}
-body {
-  font-family: var(--font-sans);
-}
-h1, h2, h3, .hq-kpi-value, .metric strong {
-  font-family: var(--font-display);
-}
-.tabular-nums, code, pre, .mono {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-.hq-kpi-preview-strip {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
-  margin: 14px 0 20px;
-}
-.hq-kpi-preview-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.hq-kpi-preview-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.hq-kpi-delta {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(16, 185, 129, 0.14);
-  color: #6ee7b7;
-}
+.immersive-room-header p,.room-conversation-heading p,.immersive-room-detail .room-spotlight-heading p,.immersive-room-detail .room-empty,.room-event p{font-size:15px;line-height:1.75}
+.immersive-room-controls,.immersive-room-detail h3,.immersive-room-roster button,.room-open-agent,.room-filters button{font-size:14px}
+.immersive-room-detail .room-tasks article span{font-size:14px;color:var(--app-accent);font-weight:600;line-height:1.6}
+.immersive-room-detail .room-tasks article strong{font-size:15px;color:var(--app-ink);line-height:1.6}
+.immersive-room-detail .room-tasks article small{display:block;font-size:14px;color:var(--app-muted);line-height:1.7;overflow-wrap:anywhere}
+.immersive-room-detail .room-facts>div,.room-event strong,.room-event details{font-size:14px;color:var(--app-ink)}
+.immersive-room-detail .room-facts dt,.room-event time{color:var(--app-muted);font-size:14px}
+.immersive-room-detail .room-facts dd{color:var(--app-ink);margin:0}
+.immersive-room-detail,.immersive-room-stage,.room-conversation,.room-spotlight-heading>div{min-width:0}
+.room-event-marker{background:var(--app-raised);color:var(--app-accent)}
+.hq-mobile-trigger{background:var(--app-action);color:var(--app-action-ink)}
+.marketing-site{background:var(--app-bg);color:var(--app-ink)}
+.marketing-site em,.marketing-site .card-link,.marketing-site .feature-icon,.marketing-site .marketing-footer a{color:var(--app-accent)}
+.marketing-site .eyebrow{display:none}
+.marketing-site :is(.team-section,.feature-section,.hero-world-agent,.executive-card,.step-card,.feature-tile,.preview-card){background:var(--app-panel);color:var(--app-ink);border-color:var(--app-line);box-shadow:none}
+.marketing-site .executive-card-active{background:var(--app-raised);border-color:var(--app-accent)}
+.marketing-site .button-primary,.public-header nav .public-register{background:var(--app-action);color:var(--app-action-ink)}
+.marketing-site .button-outline{background:var(--app-raised);border-color:var(--app-line);color:var(--app-ink)}
+.public-brand-mark{background:var(--app-action);color:var(--app-action-ink)}
+@media(max-width:1450px){.immersive-room-layout{grid-template-columns:1fr}.immersive-room-detail{max-height:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0.01ms!important;transition-duration:0.01ms!important}}
+.hq-kpi-preview-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:14px 0 20px}
+.hq-kpi-preview-card{display:flex;flex-direction:column;gap:8px}
+.hq-kpi-preview-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hq-kpi-delta{font-family:var(--font-mono);font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--app-ok-bg,#102b22);color:var(--app-ok-ink,#7ef0c2);border:1px solid var(--app-ok-border,#2d7a60)}

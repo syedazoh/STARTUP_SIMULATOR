@@ -1,7 +1,13 @@
 import { AGENTS, layoutLabels } from "./model.mjs";
 
-// Framework-neutral WebGL scene: used by the React 18 and Next/React 19 clients.
-// No network, model downloads, application state writes, or provider effects.
+// Framework-neutral WebGL Animated Executive Boardroom.
+// Renders the photorealistic Pixar-style seated-executives boardroom (daylight & twilight)
+// inside a synchronized 3D perspective stage with:
+// - Smooth interactive drag-to-look-around parallax & spotlight executive zoom
+// - Animated 3D holographic command core & live KPI bars hovering above the oak table
+// - Seated-character interactive hitboxes & animated speaking/focus pulse rings
+// - Directional animated 3D task-handoff arcs flying directly between seated executives
+// - Ambient architectural light motes & breathing pendant glow
 export function createStudio(
   THREE,
   canvas,
@@ -18,586 +24,686 @@ export function createStudio(
     alpha: true,
     powerPreference: "low-power",
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.35;
+  renderer.toneMappingExposure = 1.04;
+  renderer.setClearColor(0x000000, 0);
+
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 80);
-  const lookAt = new THREE.Vector3(0, 0.75, 0);
-  const ambientLight = new THREE.HemisphereLight("#d7ccff", "#171020", 2.3);
-  scene.add(ambientLight);
-  const themeLights = [];
-  const light = (color, intensity, x, y, z) => {
-    const l = new THREE.DirectionalLight(color, intensity);
-    l.position.set(x, y, z);
-    scene.add(l);
-    themeLights.push({light: l, intensity});
-  };
-  light("#fff0d8", 4, 2, 9, 7);
-  light("#a67bff", 5, -6, 5, -4);
-  light("#9e73e4", 2, 5, 3, -3);
-  const standard = (color, metalness = 0.15, roughness = 0.48) =>
-    new THREE.MeshStandardMaterial({ color, metalness, roughness });
-  const glow = (color, opacity = 1) =>
-    new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity });
-  const dark = standard("#24202e", 0.65, 0.4),
-    lightShell = standard("#d9d1e2", 0.3, 0.3),
-    visor = standard("#14101f", 0.6, 0.18);
-  const rounded = (w, h, d, r = 0.12) => {
-    r = Math.min(r, w / 2, h / 2);
-    const shape = new THREE.Shape();
-    shape.moveTo(r, 0);
-    shape.lineTo(w - r, 0);
-    shape.quadraticCurveTo(w, 0, w, r);
-    shape.lineTo(w, h - r);
-    shape.quadraticCurveTo(w, h, w - r, h);
-    shape.lineTo(r, h);
-    shape.quadraticCurveTo(0, h, 0, h - r);
-    shape.lineTo(0, r);
-    shape.quadraticCurveTo(0, 0, r, 0);
-    const g = new THREE.ExtrudeGeometry(shape, {
-      depth: d,
-      bevelEnabled: true,
-      bevelSegments: 2,
-      steps: 1,
-      bevelSize: 0.025,
-      bevelThickness: 0.025,
-      curveSegments: 5,
-    });
-    g.translate(-w / 2, -h / 2, -d / 2);
-    return g;
-  };
-  const mesh = (geo, material, parent = scene, pos = [0, 0, 0]) => {
-    const m = new THREE.Mesh(geo, material);
-    m.position.set(...pos);
-    parent.add(m);
-    return m;
-  };
-  const cylinder = (r, h, material, parent, pos) =>
-    mesh(new THREE.CylinderGeometry(r, r, h, 40), material, parent, pos);
-  const sphere = (r, material, parent, pos) =>
-    mesh(new THREE.SphereGeometry(r, 20, 14), material, parent, pos);
-  const floor = cylinder(
-    6.4,
-    0.18,
-    standard("#17131f", 0.45, 0.7),
-    scene,
-    [0, -0.17, 0],
+  const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 80);
+
+  // Subtle lighting for the 3D holographic core & handoff packets
+  scene.add(new THREE.HemisphereLight("#fff8eb", "#1a2238", 1.35));
+  const keyLight = new THREE.DirectionalLight("#fff2dd", 1.8);
+  keyLight.position.set(4, 8, 9);
+  scene.add(keyLight);
+
+  // 16:9 Realistic Seated-Executives Boardroom Stage Plane
+  const STAGE_W = 16;
+  const STAGE_H = 9;
+  const toStage = (u, v, z = 0) =>
+    new THREE.Vector3((u - 0.5) * STAGE_W, (0.5 - v) * STAGE_H, z);
+
+  const stageMat = new THREE.MeshBasicMaterial({
+    color: "#ffffff",
+    transparent: true,
+    opacity: 0,
+  });
+  const stageMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(STAGE_W, STAGE_H),
+    stageMat,
   );
-  floor.scale.z = 0.83;
-  const ring = mesh(
-    new THREE.TorusGeometry(5.65, 0.012, 6, 100),
-    glow("#7850b6", 0.7),
-    scene,
-    [0, -0.055, 0],
-  );
-  ring.rotation.x = -Math.PI / 2;
-  ring.scale.y = 0.86;
-  for (let i = 0; i < 64; i++) {
-    const a = (i / 64) * Math.PI * 2;
-    const dot = mesh(
-      new THREE.BoxGeometry(0.035, 0.015, 0.1),
-      glow(i % 4 === 0 ? "#ab82e8" : "#473457"),
-      scene,
-      [Math.cos(a) * 5.75, -0.048, Math.sin(a) * 4.96],
-    );
-    dot.rotation.y = -a;
-  }
-  // A central approval station is visually separate from the CEO's authority.
-  cylinder(1.36, 0.22, standard("#292033", 0.7, 0.3), scene, [0, 0.04, 0]);
-  cylinder(1.16, 0.04, standard("#393044", 0.5, 0.35), scene, [0, 0.17, 0]);
-  const ownerRing = mesh(
-    new THREE.TorusGeometry(1.13, 0.018, 8, 80),
-    glow("#c4a5f3"),
-    scene,
-    [0, 0.21, 0],
-  );
-  ownerRing.rotation.x = -Math.PI / 2;
-  const owner = new THREE.Group();
-  scene.add(owner);
-  owner.position.set(0, 0.45, 0);
-  const core = mesh(
-    new THREE.OctahedronGeometry(0.39, 1),
-    standard("#b295d6", 0.65, 0.23),
-    owner,
-    [0, 0.35, 0],
-  );
-  const orbit = mesh(
-    new THREE.TorusGeometry(0.65, 0.014, 8, 50),
-    glow("#d9c6a4"),
-    owner,
-    [0, 0.35, 0],
-  );
-  orbit.rotation.x = 0.4;
-  orbit.rotation.y = 0.3;
-  const portals = new THREE.Group();
-  scene.add(portals);
-  for (let i = 0; i < 7; i++) {
-    const radius = 6.8 + i * 0.42,
-      z = -5 - i * 2.5;
-    const points = [];
-    for (let j = 0; j <= 5; j++) {
-      const angle = (j / 5) * Math.PI * 2 + Math.PI / 2;
-      points.push(
-        new THREE.Vector3(
-          Math.cos(angle) * radius,
-          Math.sin(angle) * radius + 2.2,
-          z,
-        ),
-      );
+  stageMesh.position.set(0, 0, 0);
+  scene.add(stageMesh);
+
+  const texLoader = new THREE.TextureLoader();
+  const textures = { dark: null, light: null };
+  let currentTheme = "dark";
+
+  const applyStageTexture = (mode) => {
+    const tex = textures[mode];
+    if (tex) {
+      stageMat.map = tex;
+      stageMat.opacity = 1;
+      stageMat.needsUpdate = true;
+      if (!disposed) render(performance.now());
     }
-    const line = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints(points),
-      new THREE.LineBasicMaterial({
-        color: i % 3 === 0 ? "#b996dc" : "#63447c",
-        transparent: true,
-        opacity: 0.36 - i * 0.035,
-      }),
+  };
+
+  for (const [mode, url] of [
+    ["dark", "/backgrounds/boardroom-night.jpg"],
+    ["light", "/backgrounds/boardroom-day.jpg"],
+  ]) {
+    texLoader.load(
+      url,
+      (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 4;
+        textures[mode] = tex;
+        if (currentTheme === mode) applyStageTexture(mode);
+      },
+      undefined,
+      () => {},
     );
-    portals.add(line);
   }
+
+  // Exact pixel-locked coordinates of the 5 seated Pixar executives in boardroom-day/night.jpg
+  const SEAT_COORDS = {
+    hr: { head: [0.195, 0.46], focus: [0.195, 0.54], table: [0.305, 0.74] },
+    finance: { head: [0.325, 0.44], focus: [0.325, 0.50], table: [0.385, 0.65] },
+    ceo: { head: [0.5, 0.45], focus: [0.5, 0.50], table: [0.5, 0.625] },
+    marketing: { head: [0.68, 0.45], focus: [0.68, 0.51], table: [0.615, 0.65] },
+    operations: { head: [0.805, 0.45], focus: [0.805, 0.53], table: [0.695, 0.74] },
+  };
+  const OWNER_UV = [0.5, 0.765];
+
+  const basic = (color, opacity = 1, extra = {}) =>
+    new THREE.MeshBasicMaterial({
+      color,
+      transparent: opacity < 1,
+      opacity,
+      depthWrite: opacity >= 1,
+      ...extra,
+    });
+  const std = (color, metalness = 0.55, roughness = 0.25, extra = {}) =>
+    new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra });
+
+  // Central Holographic Startup Command Hub hovering over the open center of the oak table
+  const owner = new THREE.Group();
+  owner.position.copy(toStage(OWNER_UV[0], OWNER_UV[1], 0.55));
+  scene.add(owner);
+
+  const holoBaseRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.88, 0.022, 12, 64),
+    basic("#ed9e59", 0.82),
+  );
+  holoBaseRing.rotation.x = Math.PI * 0.42;
+  owner.add(holoBaseRing);
+
+  const holoInnerRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.58, 0.018, 12, 56),
+    basic("#e9bcb9", 0.85),
+  );
+  holoInnerRing.rotation.x = Math.PI * 0.42;
+  holoInnerRing.position.y = 0.08;
+  owner.add(holoInnerRing);
+
+  const holoGlowDisc = new THREE.Mesh(
+    new THREE.CircleGeometry(0.84, 48),
+    basic("#a34054", 0.18, { side: THREE.DoubleSide }),
+  );
+  holoGlowDisc.rotation.x = Math.PI * 0.42;
+  owner.add(holoGlowDisc);
+
+  const core = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.22, 1),
+    std("#ed9e59", 0.72, 0.2, { emissive: "#a34054", emissiveIntensity: 0.4 }),
+  );
+  core.position.set(0, 0.42, 0.12);
+  owner.add(core);
+
+  const orbit = new THREE.Mesh(
+    new THREE.TorusGeometry(0.38, 0.014, 10, 48),
+    basic("#e9bcb9", 0.9),
+  );
+  orbit.position.copy(core.position);
+  orbit.rotation.x = 0.65;
+  owner.add(orbit);
+
+  // 5 live animated holographic KPI bars flanking the Founder Hub
+  const holoBars = [];
+  const barColors = ["#e9bcb9", "#ed9e59", "#a34054", "#662249", "#f4b47a"];
+  for (let i = 0; i < 5; i++) {
+    const angle = ((i - 2) / 4.2) * Math.PI * 0.85;
+    const bx = Math.sin(angle) * 0.66;
+    const by = 0.14;
+    const bz = Math.cos(angle) * 0.16;
+    const bar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.065, 0.32, 0.065),
+      basic(barColors[i], 0.78),
+    );
+    bar.position.set(bx, by, bz);
+    owner.add(bar);
+    holoBars.push({ mesh: bar, phase: i * 1.15, baseY: by });
+  }
+
+  // Animated Overhead Architectural Ring Pendant Shimmer
+  const pendantGlow = new THREE.Mesh(
+    new THREE.TorusGeometry(1.12, 0.035, 10, 64),
+    basic("#ffe7be", 0.36),
+  );
+  pendantGlow.position.copy(toStage(0.5, 0.165, 0.22));
+  pendantGlow.rotation.x = Math.PI * 0.43;
+  scene.add(pendantGlow);
+
+  // Ambient Floating Architectural Light Motes (sunbeams in day / warm bokeh in twilight)
+  const MOTE_COUNT = 34;
+  const motePositions = new Float32Array(MOTE_COUNT * 3);
+  const motePhases = new Float32Array(MOTE_COUNT);
+  for (let i = 0; i < MOTE_COUNT; i++) {
+    motePositions[i * 3] = (Math.random() - 0.5) * 14.2;
+    motePositions[i * 3 + 1] = (Math.random() - 0.42) * 7.2;
+    motePositions[i * 3 + 2] = 0.3 + Math.random() * 1.1;
+    motePhases[i] = Math.random() * Math.PI * 2;
+  }
+  const moteGeo = new THREE.BufferGeometry();
+  moteGeo.setAttribute("position", new THREE.BufferAttribute(motePositions, 3));
+  const moteMat = new THREE.PointsMaterial({
+    color: "#e7c99b",
+    size: 0.09,
+    transparent: true,
+    opacity: 0.48,
+    depthWrite: false,
+  });
+  const motes = new THREE.Points(moteGeo, moteMat);
+  scene.add(motes);
+
+  // Interactive Seated-Executive Beacons, Hitboxes & Speaking Waves
   const agents = new Map();
   for (const agent of AGENTS) {
+    const coord = SEAT_COORDS[agent.id] || SEAT_COORDS.ceo;
     const group = new THREE.Group();
-    group.position.set(...agent.position);
-    scene.add(group);
     group.userData.agent = agent.id;
-    cylinder(0.91, 0.15, standard("#292331", 0.6, 0.45), group, [0, 0.005, 0]);
-    const halo = mesh(
-      new THREE.TorusGeometry(0.83, 0.025, 8, 64),
-      glow(agent.color, 0.7),
-      group,
-      [0, 0.1, 0],
+    scene.add(group);
+
+    // Invisible click target directly over the seated Pixar character
+    const hitPos = toStage(coord.focus[0], coord.focus[1], 0.35);
+    const hitbox = new THREE.Mesh(
+      new THREE.CircleGeometry(1.15, 24),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
     );
-    halo.rotation.x = -Math.PI / 2;
-    cylinder(0.7, 0.08, standard("#3c3147", 0.4, 0.6), group, [0, 0.12, 0]);
-    const body = new THREE.Group();
-    body.position.y = 0.2;
-    group.add(body);
-    body.rotation.y =
-      Math.atan2(9 - agent.position[0], 12 - agent.position[2]) * 0.65;
-    const accent = standard(agent.color, 0.4, 0.35);
-    for (const side of [-1, 1]) {
-      mesh(rounded(0.25, 0.25, 0.48, 0.08), dark, body, [
-        side * 0.23,
-        0.17,
-        0.08,
-      ]);
-      cylinder(0.105, 0.44, lightShell, body, [side * 0.22, 0.46, 0]);
-      sphere(0.12, dark, body, [side * 0.22, 0.64, 0]);
-    }
-    mesh(rounded(0.67, 0.65, 0.47, 0.16), accent, body, [0, 1.02, 0]);
-    mesh(rounded(0.44, 0.32, 0.035, 0.06), dark, body, [0, 1.08, 0.26]);
-    mesh(
-      new THREE.BoxGeometry(0.21, 0.035, 0.025),
-      glow(agent.color),
-      body,
-      [0, 1.14, 0.29],
+    hitbox.position.copy(hitPos);
+    hitbox.userData.agent = agent.id;
+    group.add(hitbox);
+
+    // Refined table-surface luminous seat beacon in front of the executive's laptop
+    const tablePos = toStage(coord.table[0], coord.table[1], 0.38);
+    const beacon = new THREE.Group();
+    beacon.position.copy(tablePos);
+    beacon.userData.agent = agent.id;
+    group.add(beacon);
+
+    const halo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.32, 0.024, 10, 40),
+      basic(agent.color, 0.65),
     );
-    mesh(
-      new THREE.BoxGeometry(0.12, 0.025, 0.025),
-      glow("#efe6d7"),
-      body,
-      [0, 1.04, 0.29],
+    halo.rotation.x = Math.PI * 0.42;
+    beacon.add(halo);
+
+    const pulseRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.42, 0.016, 10, 40),
+      basic(agent.color, 0.42),
     );
-    cylinder(0.12, 0.12, dark, body, [0, 1.43, 0]);
-    const head = new THREE.Group();
-    head.position.y = 1.83;
-    body.add(head);
-    mesh(rounded(0.9, 0.64, 0.59, 0.18), lightShell, head);
-    mesh(rounded(0.77, 0.4, 0.045, 0.13), visor, head, [0, 0, 0.32]);
-    for (const side of [-1, 1]) {
-      mesh(rounded(0.075, 0.15, 0.025, 0.035), glow(agent.color), head, [
-        side * 0.16,
-        0.025,
-        0.36,
-      ]);
-      sphere(0.105, accent, head, [side * 0.5, 0, 0]);
-    }
-    mesh(
-      new THREE.BoxGeometry(0.12, 0.024, 0.025),
-      glow("#e8d7bd"),
-      head,
-      [0, -0.115, 0.36],
+    pulseRing.rotation.x = Math.PI * 0.42;
+    beacon.add(pulseRing);
+
+    const dot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.065, 14, 12),
+      basic(agent.color, 0.92),
     );
-    const antenna = cylinder(0.023, 0.19, dark, head, [0.29, 0.42, 0]);
-    sphere(0.047, glow(agent.color), head, [0.29, 0.53, 0]);
-    if (agent.id === "ceo") {
-      mesh(
-        rounded(0.18, 0.1, 0.035, 0.015),
-        standard("#e1c28d", 0.75, 0.3),
-        body,
-        [0, 1.2, 0.28],
-      );
-      antenna.scale.y = 1.3;
-    }
-    const arms = [];
-    for (const side of [-1, 1]) {
-      const arm = new THREE.Group();
-      arm.position.set(side * 0.43, 1.25, 0);
-      body.add(arm);
-      sphere(0.12, dark, arm, [0, 0, 0]);
-      cylinder(0.105, 0.37, lightShell, arm, [side * 0.04, -0.22, 0]);
-      sphere(0.11, accent, arm, [side * 0.04, -0.43, 0]);
-      cylinder(0.085, 0.23, lightShell, arm, [side * 0.03, -0.56, 0.03]);
-      sphere(0.115, lightShell, arm, [side * 0.02, -0.73, 0.06]);
-      arm.rotation.z = side * 0.1;
-      arms.push(arm);
-    }
-    // Physical work terminal, with a purple screen, sits beside every avatar.
-    const desk = new THREE.Group();
-    desk.position.set(0.65, 0.6, -0.28);
-    desk.rotation.y = -0.3;
-    group.add(desk);
-    cylinder(0.045, 0.63, dark, desk, [0, -0.2, 0]);
-    mesh(rounded(0.8, 0.06, 0.49, 0.06), dark, desk, [0, 0.12, 0]);
-    const screen = mesh(
-      rounded(0.65, 0.38, 0.045, 0.035),
-      dark,
-      desk,
-      [0, 0.36, -0.12],
+    dot.position.set(0, 0.04, 0.04);
+    beacon.add(dot);
+
+    // Subtle speaking / selection arc above shoulder when active
+    const headPos = toStage(coord.head[0], coord.head[1] - 0.14, 0.32);
+    const speakRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.72, 0.022, 10, 48),
+      basic(agent.color, 0.0),
     );
-    screen.rotation.x = -0.2;
-    const panel = mesh(
-      new THREE.PlaneGeometry(0.55, 0.27),
-      glow("#624780"),
-      desk,
-      [0, 0.36, -0.088],
-    );
-    panel.rotation.x = -0.2;
+    speakRing.position.copy(toStage(coord.head[0], coord.head[1] + 0.01, 0.28));
+    group.add(speakRing);
+
     agents.set(agent.id, {
       group,
-      body,
-      head,
       halo,
-      arms,
+      pulseRing,
+      dot,
+      speakRing,
+      tablePos,
+      headPos,
+      focusPos: hitPos,
       phase: Math.random() * Math.PI * 2,
     });
   }
+
+  // Always-visible luminous collaboration wiring connecting CEO <-> all 4 departments
+  // across the conference table, with subtle traveling ambient message pulses.
+  const ambientConduits = [];
+  const conduitPairs = [
+    ["ceo", "finance", "#35d0c2"],
+    ["ceo", "marketing", "#e98275"],
+    ["ceo", "hr", "#63a9ef"],
+    ["ceo", "operations", "#ed9e59"],
+    ["finance", "marketing", "#e9bcb9"],
+    ["hr", "operations", "#e9bcb9"],
+  ];
+  for (let i = 0; i < conduitPairs.length; i++) {
+    const [fromId, toId, hex] = conduitPairs[i];
+    const fromAgent = agents.get(fromId);
+    const toAgent = agents.get(toId);
+    if (!fromAgent || !toAgent) continue;
+    const p0 = fromAgent.tablePos.clone().add(new THREE.Vector3(0, 0.08, 0.08));
+    const p2 = toAgent.tablePos.clone().add(new THREE.Vector3(0, 0.08, 0.08));
+    const p1 = p0.clone().lerp(p2, 0.5);
+    p1.y += 0.58;
+    p1.z += 0.42;
+    const curve = new THREE.QuadraticBezierCurve3(p0, p1, p2);
+    const tube = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 32, 0.016, 8, false),
+      basic(hex, 0.32),
+    );
+    scene.add(tube);
+    const pulse = new THREE.Mesh(
+      new THREE.SphereGeometry(0.068, 12, 10),
+      basic(hex, 0.85),
+    );
+    scene.add(pulse);
+    ambientConduits.push({ curve, tube, pulse, phase: i * 0.21, speed: 0.24 + (i % 3) * 0.05 });
+  }
+
   let visible = true;
   let solo = null;
-  let selected = "ceo",
-    transfer = null,
-    ended = false,
-    animation = null,
-    disposed = false,
-    yaw = 0.12,
-    follow = false,
-    immersive = false,
-    drag = null,
-    didDrag = false;
-  const cameraPoint = new THREE.Vector3(),
-    ray = new THREE.Raycaster(),
-    mouse = new THREE.Vector2();
+  let selected = "ceo";
+  let transfer = null;
+  let ended = false;
+  let animation = null;
+  let disposed = false;
+  let yaw = 0;
+  let pitch = 0;
+  let targetYaw = 0;
+  let targetPitch = 0;
+  let follow = false;
+  let immersive = false;
+  let drag = null;
+  let didDrag = false;
+  const currentLookAt = new THREE.Vector3(0, 0, 0);
+  const desiredLookAt = new THREE.Vector3(0, 0, 0);
+  const currentCamPos = new THREE.Vector3(0, 0, 12);
+  const desiredCamPos = new THREE.Vector3(0, 0, 12);
+  const ray = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+
+  const coverDistance = (aspect) => {
+    const fovRad = (camera.fov * Math.PI) / 180;
+    const halfTan = Math.tan(fovRad / 2);
+    const distH = STAGE_H / 2 / halfTan;
+    const distW = STAGE_W / 2 / (halfTan * Math.max(aspect, 0.5));
+    // Slightly closer than exact cover so gentle parallax never reveals edges
+    return Math.min(distH, distW) * 0.91;
+  };
+
   const projects = () => {
     const values = {};
     for (const a of AGENTS) {
-      const v = new THREE.Vector3(a.position[0], 3.18, a.position[2]).project(
-        camera,
-      );
+      const item = agents.get(a.id);
+      if (!item) continue;
+      const v = item.headPos.clone().project(camera);
       values[a.id] = [
         (v.x * 0.5 + 0.5) * canvas.clientWidth,
         (-v.y * 0.5 + 0.5) * canvas.clientHeight,
       ];
     }
-    const v = new THREE.Vector3(0, 1.9, 0).project(camera);
+    const ov = owner.position.clone().add(new THREE.Vector3(0, 0.65, 0)).project(camera);
     values.owner = [
-      (v.x * 0.5 + 0.5) * canvas.clientWidth,
-      (-v.y * 0.5 + 0.5) * canvas.clientHeight,
+      (ov.x * 0.5 + 0.5) * canvas.clientWidth,
+      (-ov.y * 0.5 + 0.5) * canvas.clientHeight,
     ];
     onProject(layoutLabels(values, canvas.clientWidth, canvas.clientHeight));
   };
+
+  const computeDesiredCamera = () => {
+    const baseDist = coverDistance(camera.aspect || 16 / 9);
+    if (solo && agents.has(solo)) {
+      const target = agents.get(solo).focusPos;
+      // Clamp lookAt so zoomed view stays cleanly inside the boardroom frame
+      desiredLookAt.set(
+        Math.max(-3.6, Math.min(3.6, target.x * 0.72)),
+        Math.max(-1.4, Math.min(1.4, target.y * 0.65)),
+        0,
+      );
+      const zoomDist = baseDist * 0.66;
+      desiredCamPos.set(
+        desiredLookAt.x + Math.sin(yaw) * 1.1,
+        desiredLookAt.y + pitch * 0.7,
+        zoomDist,
+      );
+    } else {
+      desiredLookAt.set(0, 0, 0);
+      const dist = immersive ? baseDist * 0.96 : baseDist;
+      desiredCamPos.set(Math.sin(yaw) * 1.55, pitch * 0.9, dist);
+    }
+  };
+
   function resize() {
     if (disposed) return;
     const { width, height } = canvas.getBoundingClientRect();
     if (!width || !height) return;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-    const focused = AGENTS.find(a => a.id === solo);
-    lookAt.set(focused?.position[0] || 0, focused ? 1.1 : 0.75, focused?.position[2] || 0);
-    const distance = solo ? (camera.aspect < 1 ? 10 : 8) : camera.aspect < 1 ? 21 : immersive ? 14.5 : 17;
-    camera.position.set(
-      lookAt.x + Math.sin(0.65 + yaw) * distance,
-      distance * 0.65,
-      lookAt.z + Math.cos(0.65 + yaw) * distance,
-    );
-    camera.lookAt(lookAt);
     camera.updateProjectionMatrix();
+    computeDesiredCamera();
+    currentLookAt.copy(desiredLookAt);
+    currentCamPos.copy(desiredCamPos);
+    camera.position.copy(currentCamPos);
+    camera.lookAt(currentLookAt);
     render(performance.now());
   }
-  const endpoints = (id) =>
-    id === "owner"
-      ? new THREE.Vector3(0, 1.1, 0)
-      : new THREE.Vector3(...AGENTS.find((a) => a.id === id).position).add(
-          new THREE.Vector3(0, 1.4, 0),
-        );
+
+  const endpoints = (id) => {
+    if (id === "owner") return owner.position.clone().add(new THREE.Vector3(0, 0.42, 0.14));
+    const item = agents.get(id) || agents.get("ceo");
+    return item.tablePos.clone().add(new THREE.Vector3(0, 0.14, 0.08));
+  };
+
+  const statusColor = (status) => {
+    if (["rejected", "failed", "blocked", "cancelled"].includes(status)) return "#f07878";
+    if (["pending_approval", "needs_changes", "pending_ceo_review"].includes(status)) return "#f2b866";
+    if (["executed", "verified_complete"].includes(status)) return "#36c99a";
+    if (["approved", "auto_approved"].includes(status)) return "#35d0c2";
+    return "#7667f8";
+  };
+
   const clearTransfer = () => {
     if (!transfer) return;
     scene.remove(transfer.group);
     transfer.group.traverse((o) => {
       o.geometry?.dispose();
-      if (o.material) o.material.dispose();
+      o.material?.dispose();
     });
     transfer = null;
   };
-  const playTransfer = (value) => {
+
+  const playTransfer = (item) => {
     clearTransfer();
-    if (!value) {
-      render(performance.now());
+    if (!item) {
+      if (!disposed) render(performance.now());
       return;
     }
-    const start = endpoints(value.sender),
-      end = endpoints(value.receiver);
-    const curve = new THREE.QuadraticBezierCurve3(
-      start,
-      new THREE.Vector3((start.x + end.x) / 2, 4.3, (start.z + end.z) / 2),
-      end,
-    );
+    const from = endpoints(item.sender);
+    const to = endpoints(item.receiver);
+    const mid = from.clone().lerp(to, 0.5);
+    mid.y += 1.25;
+    mid.z += 0.9;
+    const curve = new THREE.QuadraticBezierCurve3(from, mid, to);
+    const color = statusColor(item.status);
     const group = new THREE.Group();
-    scene.add(group);
-    mesh(
-      new THREE.TubeGeometry(curve, 48, 0.045, 8, false),
-      glow("#b48aff", 0.8),
-      group,
+
+    const tube = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 44, 0.045, 10, false),
+      basic(color, 0.88),
     );
-    // A bright core and fixed arrowheads make direction legible before/after delivery.
-    mesh(
-      new THREE.TubeGeometry(curve, 48, 0.012, 6, false),
-      glow("#f0dfff"),
-      group,
+    group.add(tube);
+
+    const glowTube = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 44, 0.11, 10, false),
+      basic(color, 0.24),
     );
-    for (const at of [0.25, 0.5, 0.76]) {
-      const arrow = mesh(
-        new THREE.ConeGeometry(0.12, 0.32, 8),
-        glow("#ead1ff"),
-        group,
-        curve.getPoint(at).toArray(),
+    group.add(glowTube);
+
+    for (const p of [0.35, 0.65, 0.92]) {
+      const dir = curve.getTangent(p).normalize();
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.11, 0.28, 12),
+        basic(color, 0.96),
       );
-      arrow.quaternion.setFromUnitVectors(
-        new THREE.Vector3(0, 1, 0),
-        curve.getTangent(at).normalize(),
-      );
+      cone.position.copy(curve.getPoint(p));
+      cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      group.add(cone);
     }
+
     const packet = new THREE.Group();
+    const orb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.16, 16, 14),
+      basic("#ffffff", 0.96),
+    );
+    const orbHalo = new THREE.Mesh(
+      new THREE.SphereGeometry(0.28, 16, 14),
+      basic(color, 0.42),
+    );
+    packet.add(orb, orbHalo);
     group.add(packet);
-    mesh(
-      rounded(0.72, 0.49, 0.08, 0.06),
-      standard("#e5d9f6", 0.3, 0.25),
-      packet,
-    );
-    mesh(
-      new THREE.BoxGeometry(0.44, 0.045, 0.015),
-      glow("#6a32b5"),
-      packet,
-      [-0.02, 0.055, 0.06],
-    );
-    mesh(
-      new THREE.BoxGeometry(0.32, 0.04, 0.015),
-      glow("#6a32b5"),
-      packet,
-      [-0.055, -0.025, 0.06],
-    );
-    packet.quaternion.copy(camera.quaternion);
-    const arrival = mesh(
-      new THREE.TorusGeometry(0.47, 0.025, 8, 40),
-      glow("#dbc5fd"),
-      group,
-      end.toArray(),
-    );
-    arrival.rotation.x = -Math.PI / 2;
-    arrival.visible = false;
-    transfer = {
-      ...value,
-      group,
-      packet,
-      curve,
-      arrival,
-      started: performance.now(),
-    };
+
+    scene.add(group);
     ended = false;
-    onTransfer({ ...value, stage: "sending" });
-    if (reducedMotion) {
-      packet.position.copy(end);
-      arrival.visible = true;
-      onTransfer({ ...value, stage: "arrived" });
-      render(performance.now());
-    }
+    transfer = {
+      ...item,
+      group,
+      curve,
+      packet,
+      start: performance.now(),
+      duration: 2100,
+    };
+    onTransfer({ ...item, stage: "sending" });
+    if (!disposed) render(performance.now());
   };
+
   function render(now) {
-    const t = now / 1000;
-    for (const [id, a] of agents) {
-      const elapsed = transfer ? now - transfer.started : Infinity;
-      const sending = transfer?.sender === id && elapsed < 2100,
-        receiving =
-          transfer?.receiver === id &&
-          (reducedMotion || (elapsed > 1500 && elapsed < 3900));
-      const focus = selected === id || sending || receiving;
-      a.halo.material.opacity = focus ? 1 : 0.38;
-      if (!reducedMotion) {
-        a.body.position.y = 0.2 + Math.sin(t * 1.2 + a.phase) * 0.025;
-        a.head.rotation.z = Math.sin(t * 0.7 + a.phase) * 0.035;
-        a.arms[1].rotation.x = sending
-          ? -0.95
-          : receiving
-            ? -0.55
-            : Math.sin(t + a.phase) * 0.035;
-        a.arms[0].rotation.z = -0.1 + (receiving ? -0.25 : 0);
-      }
+    if (disposed) return;
+    const t = now * 0.001;
+
+    // Smooth camera interpolation for parallax & executive spotlight zoom
+    yaw += (targetYaw - yaw) * (reducedMotion ? 1 : 0.09);
+    pitch += (targetPitch - pitch) * (reducedMotion ? 1 : 0.09);
+    computeDesiredCamera();
+    if (reducedMotion) {
+      currentLookAt.copy(desiredLookAt);
+      currentCamPos.copy(desiredCamPos);
+    } else {
+      currentLookAt.lerp(desiredLookAt, 0.085);
+      currentCamPos.lerp(desiredCamPos, 0.085);
     }
-    if (!reducedMotion) core.rotation.y = t * 0.22;
-    if (transfer && !reducedMotion) {
-      const p = Math.min((now - transfer.started) / 2100, 1);
-      const eased = 1 - Math.pow(1 - p, 2);
-      transfer.packet.position.copy(transfer.curve.getPoint(eased));
-      transfer.packet.quaternion.copy(camera.quaternion);
-      transfer.packet.rotateZ(Math.sin(p * Math.PI) * 0.16);
-      transfer.arrival.visible = p > 0.87;
-      transfer.arrival.scale.setScalar(0.6 + (p > 0.87 ? (p - 0.87) * 4 : 0));
-      if (p >= 1 && !ended) {
+
+    // Subtle organic breathing motion on Holographic Table Core & KPI bars
+    if (!reducedMotion) {
+      holoBaseRing.rotation.z = t * 0.22;
+      holoInnerRing.rotation.z = -t * 0.45;
+      core.rotation.y = t * 0.85;
+      core.position.y = 0.42 + Math.sin(t * 2.1) * 0.045;
+      orbit.position.y = core.position.y;
+      orbit.rotation.z = -t * 0.9;
+      pendantGlow.material.opacity = 0.28 + Math.sin(t * 1.4) * 0.09;
+
+      for (const bar of holoBars) {
+        const sy = 0.55 + Math.sin(t * 2.2 + bar.phase) * 0.35 + 0.35;
+        bar.mesh.scale.y = sy;
+        bar.mesh.position.y = bar.baseY + (sy - 1) * 0.12;
+      }
+
+      const posAttr = moteGeo.getAttribute("position");
+      for (let i = 0; i < MOTE_COUNT; i++) {
+        const ph = motePhases[i];
+        const y = posAttr.getY(i) + Math.sin(t * 0.55 + ph) * 0.0022;
+        posAttr.setY(i, y > 4.2 ? -3.4 : y);
+      }
+      posAttr.needsUpdate = true;
+    }
+
+    // Ambient collaboration conduits connecting CEO and all departments
+    for (const c of ambientConduits) {
+      c.tube.material.opacity = transfer ? 0.18 : 0.36;
+      const u = reducedMotion ? 0.5 : (t * c.speed + c.phase) % 1;
+      c.pulse.position.copy(c.curve.getPoint(u));
+      c.pulse.visible = !transfer;
+    }
+
+    // Seated-executive beacons & active speaking waves
+    for (const [id, item] of agents.entries()) {
+      const isSelected = id === selected;
+      const isTransferring =
+        transfer && (transfer.sender === id || transfer.receiver === id);
+      const active = isSelected || isTransferring;
+      item.halo.material.opacity = active ? 0.95 : 0.42;
+      const pulse = reducedMotion ? 1.08 : 1.0 + ((t * 0.9 + item.phase) % 1) * 0.62;
+      item.pulseRing.scale.setScalar(active ? pulse : 0.92);
+      item.pulseRing.material.opacity = active
+        ? Math.max(0, 0.65 * (1 - ((t * 0.9 + item.phase) % 1)))
+        : 0.12;
+      item.dot.scale.setScalar(active ? (reducedMotion ? 1.2 : 1.15 + Math.sin(t * 4) * 0.14) : 0.85);
+      item.speakRing.material.opacity = active
+        ? reducedMotion
+          ? 0.45
+          : 0.28 + Math.sin(t * 3.2) * 0.16
+        : 0;
+      item.speakRing.scale.setScalar(
+        active && !reducedMotion ? 1.0 + Math.sin(t * 3.2) * 0.045 : 1,
+      );
+    }
+
+    // Transfer packet travel
+    if (transfer) {
+      const progress = reducedMotion
+        ? 0.68
+        : Math.min(1, (now - transfer.start) / transfer.duration);
+      const pos = transfer.curve.getPoint(progress);
+      transfer.packet.position.copy(pos);
+      if (follow && !reducedMotion) {
+        currentLookAt.lerp(pos.clone().multiplyScalar(0.35), 0.06);
+      }
+      if (progress >= 1 && !ended) {
         ended = true;
-        onTransfer({
-          ...transfer,
-          group: undefined,
-          packet: undefined,
-          curve: undefined,
-          arrival: undefined,
-          stage: "arrived",
-        });
+        onTransfer({ ...transfer, stage: "arrived" });
       }
-      // Retain the last recorded route until the next handoff or explicit clear.
     }
-    if (follow && !reducedMotion && !solo) {
-      const target = transfer
-        ? transfer.curve.getPoint(0.5)
-        : new THREE.Vector3(0, 1, 0);
-      cameraPoint.set(target.x + 10, 8.5, target.z + 10);
-      camera.position.lerp(cameraPoint, 0.025);
-      camera.lookAt(target);
-    }
-    if (transfer) transfer.group.visible = !solo;
+
+    camera.position.copy(currentCamPos);
+    camera.lookAt(currentLookAt);
     renderer.render(scene, camera);
     projects();
   }
+
   function loop(now) {
     if (disposed) return;
-    if (!document.hidden && visible) render(now);
+    if (visible) render(now);
     animation = requestAnimationFrame(loop);
   }
+
   const down = (e) => {
-    drag = [e.clientX, e.clientY];
+    drag = { x: e.clientX, y: e.clientY, yaw: targetYaw, pitch: targetPitch };
     didDrag = false;
-    canvas.setPointerCapture?.(e.pointerId);
   };
   const move = (e) => {
-    if (!drag) return;
-    const dx = e.clientX - drag[0];
-    if (Math.abs(dx) > 3) didDrag = true;
-    yaw = Math.max(-0.6, Math.min(0.65, yaw + dx * 0.004));
-    drag = [e.clientX, e.clientY];
-    resize();
-  };
-  const up = (e) => {
-    if (!didDrag) {
-      const box = canvas.getBoundingClientRect();
-      mouse.set(
-        ((e.clientX - box.left) / box.width) * 2 - 1,
-        -((e.clientY - box.top) / box.height) * 2 + 1,
-      );
-      ray.setFromCamera(mouse, camera);
-      const hits = ray.intersectObjects(scene.children, true);
-      for (const hit of hits) {
-        let node = hit.object;
-        while (node) {
-          if (node.userData.agent) {
-            onSelect(node.userData.agent);
-            drag = null;
-            return;
-          }
-          node = node.parent;
-        }
+    if (drag) {
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      if (Math.hypot(dx, dy) > 4) didDrag = true;
+      targetYaw = Math.max(-0.22, Math.min(0.22, drag.yaw - dx * 0.0012));
+      targetPitch = Math.max(-0.1, Math.min(0.1, drag.pitch + dy * 0.0008));
+      return;
+    }
+    // Subtle hover parallax when pointer glides across the boardroom
+    if (!reducedMotion && !solo) {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+        const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+        targetYaw = -nx * 0.075;
+        targetPitch = ny * 0.035;
       }
     }
-    drag = null;
   };
-  const cancel = () => {
+  const leave = () => {
     drag = null;
+    if (!solo) {
+      targetYaw = 0;
+      targetPitch = 0;
+    }
   };
+  const up = (e) => {
+    if (!drag) return;
+    drag = null;
+    if (didDrag) return;
+    const rect = canvas.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    ray.setFromCamera(mouse, camera);
+    const hits = ray.intersectObjects(
+      Array.from(agents.values()).map((a) => a.group),
+      true,
+    );
+    let obj = hits[0]?.object;
+    while (obj && !obj.userData.agent) obj = obj.parent;
+    if (obj?.userData.agent) onSelect(obj.userData.agent);
+  };
+
   canvas.addEventListener("pointerdown", down);
-  canvas.addEventListener("pointermove", move);
-  canvas.addEventListener("pointerup", up);
-  canvas.addEventListener("pointercancel", cancel);
-  const observer = new ResizeObserver(resize);
-  observer.observe(canvas);
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up);
+  canvas.addEventListener("pointerleave", leave);
+
+  const ro = new ResizeObserver(resize);
+  ro.observe(canvas);
   resize();
-  if (!reducedMotion) animation = requestAnimationFrame(loop);
+  animation = requestAnimationFrame(loop);
+
   return {
+    setTheme(mode) {
+      currentTheme = mode === "light" ? "light" : "dark";
+      applyStageTexture(currentTheme);
+      moteMat.color.set(currentTheme === "light" ? "#fff6de" : "#e7c99b");
+      moteMat.opacity = currentTheme === "light" ? 0.52 : 0.44;
+      pendantGlow.material.color.set(
+        currentTheme === "light" ? "#fff5d8" : "#ffe0a8",
+      );
+      if (!disposed) render(performance.now());
+    },
     setReducedMotion(value) {
-      if (reducedMotion === !!value) return;
       reducedMotion = !!value;
-      cancelAnimationFrame(animation);
-      render(performance.now());
-      if (!reducedMotion) animation = requestAnimationFrame(loop);
+      if (reducedMotion) {
+        targetYaw = 0;
+        targetPitch = 0;
+      }
+      if (!disposed) render(performance.now());
     },
     setVisible(value) {
       visible = !!value;
-      if (visible) render(performance.now());
-    },
-    setTheme(value) {
-      const isDark = value === "dark";
-      const color = new THREE.Color(isDark ? "#160d29" : "#e9e1f5");
-      renderer.setClearColor(color, 0.25);
-      scene.fog = new THREE.FogExp2(color, isDark ? 0.012 : 0.009);
-      ambientLight.intensity = isDark ? 2.3 : 3.1;
-      for (const {light, intensity} of themeLights) light.intensity = intensity * (isDark ? 1 : 0.8);
-      dark.color.set(isDark ? "#24202e" : "#4b415b");
-      lightShell.color.set(isDark ? "#d9d1e2" : "#f2edf7");
-      dark.needsUpdate = true;
-      lightShell.needsUpdate = true;
-      render(performance.now());
     },
     showOnly(id) {
-      solo = AGENTS.some(a => a.id === id) ? id : null;
-      for (const [key, value] of agents) value.group.visible = !solo || key === solo;
-      owner.visible = !solo;
-      ownerRing.visible = !solo;
-      resize();
+      solo = id || null;
+      if (!solo) {
+        targetYaw = 0;
+        targetPitch = 0;
+      }
+      computeDesiredCamera();
+      if (!disposed) render(performance.now());
     },
     select(id) {
-      selected = id;
-      render(performance.now());
+      selected = id || "ceo";
+      if (!disposed) render(performance.now());
     },
     playTransfer,
     setImmersive(value) {
-      immersive = value;
+      immersive = !!value;
       resize();
     },
     follow(value) {
-      follow = value;
-      if (!value) resize();
+      follow = !!value;
     },
     resetCamera() {
-      yaw = 0.12;
+      targetYaw = 0;
+      targetPitch = 0;
+      yaw = 0;
+      pitch = 0;
+      solo = null;
       resize();
     },
     dispose() {
       disposed = true;
       cancelAnimationFrame(animation);
-      observer.disconnect();
+      ro.disconnect();
       canvas.removeEventListener("pointerdown", down);
-      canvas.removeEventListener("pointermove", move);
-      canvas.removeEventListener("pointerup", up);
-      canvas.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      canvas.removeEventListener("pointerleave", leave);
+      clearTransfer();
+      textures.dark?.dispose();
+      textures.light?.dispose();
       scene.traverse((o) => {
         o.geometry?.dispose();
-        if (o.material) {
-          const list = Array.isArray(o.material) ? o.material : [o.material];
-          list.forEach((m) => m.dispose());
-        }
+        if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose());
+        else o.material?.dispose();
       });
       renderer.dispose();
-      // React StrictMode may immediately reuse this canvas. dispose GPU resources
-      // without explicitly losing its context; the browser releases it on removal.
     },
   };
 }

@@ -7,15 +7,15 @@ export const WORKFLOW_ROLES = [
   "finance",
   "marketing",
   "operations",
-  "strategy",
+  "hr",
 ];
 const names = {
   ceo: "CEO",
   finance: "Finance",
   marketing: "Marketing",
   operations: "Operations",
-  strategy: "Strategy",
-  hr: "HR (legacy)",
+  hr: "HR",
+  strategy: "Strategy (legacy)",
 };
 const sourceName = {
   model: "Model response",
@@ -61,6 +61,7 @@ export default function AgentWorkflow({
   const voice = useAgentVoice(
     setText,
     role === "finance" || role === "operations" ? "en-GB" : "en-US",
+    role,
   );
   async function refresh() {
     const seq = ++sequence.current;

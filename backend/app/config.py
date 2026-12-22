@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     openai_api_key: Optional[str] = None
     image_model: str = 'gpt-image-1'
     gemini_api_key: Optional[str] = None
-    gemini_model: str = "gemini-4-hydrogen"
+    gemini_model: str = "gemini-3.5-flash-lite"
     ai_min_request_interval_seconds: float = Field(default=2.0, ge=0, le=60, allow_inf_nan=False)
 
     secret_key: str = _DEFAULT_SECRET_KEY

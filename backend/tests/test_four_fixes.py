@@ -234,8 +234,8 @@ def test_real_factory_disables_hidden_sdk_retries(monkeypatch):
     monkeypatch.setattr(llm.settings, 'gemini_api_key', 'test-not-a-real-key')
     REAL_FACTORY.cache_clear()
     try:
-        REAL_FACTORY('test-not-a-real-key', 'gemini-4-hydrogen')
-        assert kwargs['http_options']['timeout'] == 20_000
+        REAL_FACTORY('test-not-a-real-key', 'gemini-3.5-flash-lite')
+        assert kwargs['http_options']['timeout'] == 25_000
         assert kwargs['http_options']['retry_options']['attempts'] == 1
     finally:
         REAL_FACTORY.cache_clear()

@@ -1,6 +1,7 @@
 import "./globals.css";
 import "../components/workflow.css";
 import "../components/appearance.css";
+import "../components/interactions.css";
 import Appearance from "../components/appearance";
 import "../components/agent-avatar.css";
 import { headers } from "next/headers";
@@ -30,8 +31,8 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata = {
-  title: "Startup Simulator | Executive Studio",
-  description: "Autonomous Startup Simulator (ASim) — supervised multi-agent business simulation workspace",
+  title: "AutoSim | Executive Studio",
+  description: "AutoSim (Autonomous Startup Simulator) — enterprise multi-agent business simulation platform",
 };
 export default async function Layout({
   children,
@@ -47,9 +48,13 @@ export default async function Layout({
         <WorkspaceVisuals/>
         <header className="site-header">
           <a href="/" className="site-brand">
-            <Icon name="studio" /> Startup Simulator
+            <Icon name="studio" /> AutoSim
           </a>
-          <span>Executive Studio · Simulation Workspace</span>
+          <nav aria-label="Primary navigation">
+            <a href="/workspace">Workspaces</a>
+            <a href="/getting-started">Guide</a>
+          </nav>
+          <span>Executive Studio</span>
         </header>
         <div className="site-main">{children}</div>
         <WorkspaceFooter/>

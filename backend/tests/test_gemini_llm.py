@@ -142,3 +142,24 @@ def test_health_endpoint_reports_gemini_configured(monkeypatch):
         body = res.json()
         assert body["ai_configured"] is True
         assert body["ai_provider"] == "gemini"
+
+
+def test_create_gemini_client_uses_developer_api_with_bounded_retries(monkeypatch):
+    import google.genai as genai
+    from app.core.llm import _create_gemini_client
+
+    calls = []
+
+    def fake_client(**kwargs):
+        calls.append(kwargs)
+        return SimpleNamespace(**kwargs)
+
+    monkeypatch.setattr(genai, "Client", fake_client)
+    _create_gemini_client("AQ.testkey")
+    _create_gemini_client("AIzatestkey")
+
+    for call, expected_key in zip(calls, ("AQ.testkey", "AIzatestkey")):
+        assert "vertexai" not in call
+        assert call["api_key"] == expected_key
+        assert call["http_options"]["timeout"] == 25_000
+        assert call["http_options"]["retry_options"]["attempts"] == 1

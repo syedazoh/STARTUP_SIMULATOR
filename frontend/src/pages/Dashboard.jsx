@@ -77,7 +77,7 @@ export default function Dashboard(){
        const max = Math.max(...kpi.sparkline)
        const span = max - min || 1
        const pts = kpi.sparkline.map((v, i) => `${((i / Math.max(1, kpi.sparkline.length - 1)) * 84).toFixed(1)},${(20 - ((v - min) / span) * 16).toFixed(1)}`).join(' ')
-       const stroke = kpi.tone === 'emerald' ? '#10b981' : kpi.tone === 'cyan' ? '#06b6d4' : '#a47deb'
+       const stroke = kpi.tone === 'emerald' ? 'var(--app-ok-ink, #10b981)' : kpi.tone === 'cyan' ? 'var(--app-info-ink, #06b6d4)' : 'var(--app-accent, #a47deb)'
        return (
          <article key={kpi.id} className="hq-kpi hq-kpi-preview-card">
            <div className="hq-kpi-preview-top">

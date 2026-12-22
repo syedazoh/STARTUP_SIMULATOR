@@ -1,5 +1,29 @@
 "use client";
-import FooterSculpture from '../../frontend/src/appearance/FooterSculpture';
-const loadThree=()=>import('three');
-import {usePathname} from 'next/navigation';
-export default function WorkspaceFooter(){const path=usePathname();if(!path.startsWith('/workspace'))return null;const id=path.split('/')[2];const root=id?`/workspace/${encodeURIComponent(id)}`:'/workspace';return <footer className="workspace-footer"><FooterSculpture loadThree={loadThree}/><div><span>Startup Simulator</span><h2>Your direction.<br/><em>A whole team behind it.</em></h2><p>See the proposal. Make the decision. Follow the recorded result.</p></div><nav aria-label="Workspace footer"><a href="/workspace">Your businesses</a><a href="/getting-started">Project video & written guide</a>{id&&<><a href={root}>Command center</a><a href={root+'/boardroom'}>3D Boardroom</a><a href={root+'/automation'}>Automation & knowledge</a><a href={root+'/agents/ceo'}>CEO workspace</a></>}</nav><div className="workspace-footer-bottom"><span>Five perspectives. Owner-led decisions.</span><span>Simulation results stay separate from real-world outcomes.</span></div></footer>}
+import { usePathname } from "next/navigation";
+
+export default function WorkspaceFooter() {
+  const path = usePathname();
+  if (!path.startsWith("/workspace")) return null;
+  const id = path.split("/")[2];
+  const root = id ? `/workspace/${encodeURIComponent(id)}` : "/workspace";
+  return (
+    <footer className="workspace-footer basic-footer">
+      <div className="basic-footer-brand">
+        <a href="/">AutoSim | Executive Studio</a>
+        <span>Autonomous Startup Simulator — all business outcomes are simulated.</span>
+      </div>
+      <nav aria-label="Workspace footer">
+        <a href="/">Home</a>
+        <a href="/workspace">Workspaces</a>
+        <a href="/getting-started">Guide</a>
+        {id && (
+          <>
+            <a href={root}>Command Center</a>
+            <a href={`${root}/boardroom`}>3D Boardroom</a>
+            <a href={`${root}/automation`}>Automation</a>
+          </>
+        )}
+      </nav>
+    </footer>
+  );
+}

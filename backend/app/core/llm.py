@@ -136,10 +136,11 @@ ManagedLLM = GeminiManagedLLM
 def _create_gemini_client(api_key: str):
     from google import genai
 
+    # All Gemini Developer API keys (AIza... and AQ....) route to generativelanguage.googleapis.com.
     # Disable SDK retries (attempts=1) so the shared RequestGate owns the retry budget.
     return genai.Client(
-        api_key=api_key,
-        http_options={"timeout": 20_000, "retry_options": {"attempts": 1}},
+        api_key=api_key.strip(),
+        http_options={"timeout": 25_000, "retry_options": {"attempts": 1}},
     )
 
 

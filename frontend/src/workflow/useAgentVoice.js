@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { configureAgentUtterance, loadSpeechVoices } from "../studio/voice.mjs";
 let speakingOwner = null;
 const subscribe = () => () => {},
   microphoneSnapshot = () =>
     !!(window.SpeechRecognition || window.webkitSpeechRecognition),
   serverMicrophone = () => false;
 /** Browser dictation is reviewed before Send; no audio file is retained by the app. */
-export default function useAgentVoice(onTranscript, locale = "en-US") {
+export default function useAgentVoice(onTranscript, locale = "en-US", agentRole = "ceo") {
   const owner = useRef({}),
     live = useRef(false),
     sequence = useRef(0),
@@ -103,11 +104,6 @@ export default function useAgentVoice(onTranscript, locale = "en-US") {
     const token = ++sequence.current,
       utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = locale;
-    const voices = window.speechSynthesis.getVoices?.() || [];
-    utterance.voice =
-      voices.find((voice) => voice.lang === locale) ||
-      voices.find((voice) => voice.lang.startsWith("en")) ||
-      null;
     utterance.onend = () => {
       if (live.current && token === sequence.current) {
         setPhase("idle");
@@ -121,18 +117,22 @@ export default function useAgentVoice(onTranscript, locale = "en-US") {
         setNotice("Playback stopped or unavailable. Read the response below.");
       }
     };
-    try {
-      window.speechSynthesis.cancel();
-      speakingOwner = owner.current;
-      window.speechSynthesis.speak(utterance);
-      setPhase("speaking");
-      setNotice(
-        "Reading the visible short response. You can interrupt at any time.",
-      );
-    } catch {
-      setPhase("idle");
-      setNotice("Playback unavailable. Read the response below.");
-    }
+    loadSpeechVoices(window.speechSynthesis).then((voices) => {
+      if (!live.current || token !== sequence.current) return;
+      configureAgentUtterance(utterance, agentRole, voices);
+      try {
+        window.speechSynthesis.cancel();
+        speakingOwner = owner.current;
+        window.speechSynthesis.speak(utterance);
+        setPhase("speaking");
+        setNotice(
+          "Reading the visible short response. You can interrupt at any time.",
+        );
+      } catch {
+        setPhase("idle");
+        setNotice("Playback unavailable. Read the response below.");
+      }
+    });
   }
   return { microphone, phase, notice, dictate, finish, speak, stop, version: () => sequence.current };
 }

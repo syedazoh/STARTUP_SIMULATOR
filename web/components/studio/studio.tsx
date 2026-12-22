@@ -23,6 +23,14 @@ import Recommendations from "../recommendations";
 import AgentConversation from "../agent-conversation";
 import Scene from "./scene";
 import Icon from "./icon";
+import {
+  HoldToConfirmButton,
+  MagneticButton,
+  OriginMenu,
+  SearchExpand,
+  SkeletonHandoff,
+  usePillGlide,
+} from "../../../frontend/src/appearance/TactileUI";
 import type { Snapshot, Task, Transfer } from "./types";
 
 const time = (value?: string) => {
@@ -66,6 +74,8 @@ export default function Studio({
     );
   const [soloMode, setSoloMode] = useState(false);
   const [viewMode, setViewMode] = useState<"3d" | "timeline">("3d");
+  const [activityQuery, setActivityQuery] = useState("");
+  const { containerRef: viewToggleRef, pill: viewPill } = usePillGlide(viewMode);
   const focusAgent = soloMode ? selected : null;
   const previousDecisions = useRef<Set<string> | null>(initial.decisionsReady ? new Set(decisionEvents(initial.decisions || []).map((e: {event_id: string})=>e.event_id)) : null);
   const previewing = useRef(preview);
@@ -235,7 +245,7 @@ export default function Studio({
             <Icon name="studio" size={23} />
           </span>
           <strong>
-            Startup<span>simulator</span>
+            AutoSim<span>Executive Studio</span>
           </strong>
         </a>
         <a className="studio-business" href="/workspace">
@@ -261,11 +271,11 @@ export default function Studio({
           </a>
           <a href={`/workspace/${businessId}/automation`}>
             <Icon name="signal" />
-            Automation &amp; knowledge
+            Schedules &amp; Docs
           </a>
           <a href={`/workspace/${businessId}/demo`}>
             <Icon name="grid" />
-            Launch laboratory
+            Practice Launch
           </a>
           <a href="/workspace">
             <Icon name="back" />
@@ -284,10 +294,10 @@ export default function Studio({
               onClick={() => setSelected(a.id)}
             >
               <span
-                className="studio-avatar-small"
+                className="studio-avatar-small has-portrait"
                 style={{ "--agent-color": a.color } as React.CSSProperties}
               >
-                {initials[a.id]}
+                <img src={a.avatar} alt="" className="studio-avatar-img" />
               </span>
               <span>
                 <strong>{a.label}</strong>
@@ -321,9 +331,18 @@ export default function Studio({
             <Icon name="chevron" size={13} />
             <span>Executive studio</span>
           </div>
-          <a className="studio-owner" href="/workspace">
-            <span>Y</span>Owner workspace
-          </a>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <OriginMenu label="Quick jump ▾" triggerClassName="studio-owner">
+              <a href={`/workspace/${businessId}`} role="menuitem">Command center</a>
+              <a href={`/workspace/${businessId}/automation`} role="menuitem">Schedules &amp; Docs</a>
+              <a href={`/workspace/${businessId}/demo`} role="menuitem">Practice Launch</a>
+              <a href="/getting-started" role="menuitem">User Guide</a>
+              <a href="/workspace" role="menuitem">All businesses</a>
+            </OriginMenu>
+            <a className="studio-owner" href="/workspace">
+              <span>Y</span>Owner workspace
+            </a>
+          </div>
         </header>
         <main className="studio-main">
           <div className="studio-page-title">
@@ -335,14 +354,14 @@ export default function Studio({
                 A shared floor for ideas, decisions and the work between them.
               </p>
             </div>
-            <a
+            <MagneticButton
               className="studio-primary-button"
               href={`/workspace/${businessId}/demo`}
             >
               <Icon name="play" size={16} />
-              New launch scenario
+              Start a Practice Launch
               <Icon name="arrow" size={17} />
-            </a>
+            </MagneticButton>
           </div>
           <div className="studio-status-strip">
             <span
@@ -350,15 +369,15 @@ export default function Studio({
             >
               <i className="status-dot" />
               {preview
-                ? "Visual preview · synthetic"
+                ? "Team walkthrough · practice"
                 : snapshot.errors.length
-                  ? "Connection interrupted"
-                  : "Backend connected"}
+                  ? "Reconnecting..."
+                  : "Executive team ready"}
             </span>
             <span>
               {preview
-                ? "Illustrative handoffs. No tasks or approvals are created."
-                : "Task and event snapshots refresh every 5 seconds."}
+                ? "Watch how your departments collaborate. Nothing is saved or spent."
+                : "Updates automatically every 5 seconds."}
             </span>
             <button
               onClick={() => void refresh()}
@@ -380,7 +399,18 @@ export default function Studio({
               <div className="studio-floor-heading">
                 <h2>The executive floor</h2>
                 <div className="studio-floor-actions">
-                  <div className="studio-view-toggle" role="group" aria-label="Boardroom view mode">
+                  <div className="studio-view-toggle ux-pill-track" ref={viewToggleRef} role="group" aria-label="Boardroom view mode">
+                    {viewPill.visible && (
+                      <span
+                        className="ux-pill-indicator"
+                        aria-hidden="true"
+                        style={{
+                          width: viewPill.width,
+                          height: viewPill.height,
+                          transform: `translate3d(${viewPill.left}px,${viewPill.top}px,0)`,
+                        }}
+                      />
+                    )}
                     <button
                       type="button"
                       aria-pressed={viewMode === "3d"}
@@ -403,7 +433,7 @@ export default function Studio({
                     onClick={() => setPreview(!preview)}
                   >
                     <Icon name={preview ? "play" : "pause"} size={14} />
-                    {preview ? "Exit visual preview" : "Preview a task handoff"}
+                    {preview ? "Stop walkthrough" : "Watch team collaborate"}
                   </button>
                 </div>
               </div>
@@ -453,26 +483,26 @@ export default function Studio({
                     aria-pressed={selected === a.id}
                     onClick={() => setSelected(a.id)}
                   >
-                    <span className="roster-mark" style={{ color: a.color }}>
-                      <Icon name="cube" size={19} />
+                    <span className="roster-mark has-portrait" style={{ "--agent-color": a.color } as React.CSSProperties}>
+                      <img src={a.avatar} alt="" className="studio-avatar-img" />
                     </span>
                     <strong>{a.label}</strong>
                     <small>
                       {snapshot.statuses[a.id]
-                        ? "State available"
-                        : "No snapshot"}
+                        ? "Active"
+                        : "Standby"}
                     </small>
                   </button>
                 ))}
               </div>
               <section className="studio-selected">
                 <div
-                  className="selected-avatar"
+                  className="selected-avatar has-portrait"
                   style={
                     { "--agent-color": agent.color } as React.CSSProperties
                   }
                 >
-                  {initials[selected]}
+                  <img src={agent.avatar} alt={`${agent.label} portrait`} className="studio-avatar-img" />
                 </div>
                 <div>
                   <h2>
@@ -481,14 +511,14 @@ export default function Studio({
                   </h2>
                   <p>
                     {selectedTasks.length
-                      ? `${selectedTasks.length} task${selectedTasks.length === 1 ? "" : "s"} in the loaded snapshot`
-                      : "No tasks in the loaded snapshot"}
+                      ? `${selectedTasks.length} active proposal${selectedTasks.length === 1 ? "" : "s"}`
+                      : "No active proposals yet"}
                   </p>
                 </div>
                 <span className="selected-state">
                   {snapshot.statuses[selected]
-                    ? "State available"
-                    : "Awaiting backend"}
+                    ? "Ready"
+                    : "Connecting..."}
                 </span>
               </section>
               <p><a className="studio-agent-open" href={`/workspace/${encodeURIComponent(businessId)}/agents/${selected}`}>Open {agent.label} working space <Icon name="chevron" size={14}/></a></p>
@@ -622,17 +652,24 @@ export default function Studio({
                               : "Approval may execute this action immediately through the existing task pipeline."}
                           </p>
                           <div className="studio-task-actions">
-                            <button
+                            <HoldToConfirmButton
                               disabled={!!busy}
-                              onClick={() => void decide(task, "reject")}
-                            >
-                              Reject
-                            </button>
+                              label="Hold to reject"
+                              holdingLabel="Keep holding…"
+                              confirmedLabel="Rejecting…"
+                              onConfirm={() => void decide(task, "reject")}
+                            />
                             <button
+                              className="ux-progress-btn"
+                              data-pending={busy === task.id ? "true" : "false"}
                               disabled={!!busy}
                               onClick={() => void decide(task, "approve")}
                             >
-                              <Icon name="check" size={15} />
+                              {busy === task.id ? (
+                                <span className="ux-progress-spinner" aria-hidden="true" />
+                              ) : (
+                                <Icon name="check" size={15} />
+                              )}
                               {busy === task.id ? "Saving…" : "Approve action"}
                             </button>
                           </div>
@@ -666,11 +703,18 @@ export default function Studio({
             <div className="studio-section-title">
               <h2>Across the floor</h2>
           <div className="room-filters"><button onClick={() => setSoloMode(false)} aria-pressed={!focusAgent}>All events</button><button onClick={() => setSoloMode(true)} aria-pressed={!!focusAgent}>{AGENTS.find(a => a.id === selected)?.label} only</button></div>
+              <SearchExpand
+                value={activityQuery}
+                onChange={setActivityQuery}
+                placeholder="Filter activity…"
+                ariaLabel="Filter recorded activity"
+              />
               <span>{preview ? "Synthetic preview" : "Recorded activity"}</span>
             </div>
-            {activity.length ? (
+            <SkeletonHandoff loading={refreshing && activity.length === 0} rows={3}>
+            {activity.filter((a) => !activityQuery.trim() || `${a.title} ${a.route}`.toLowerCase().includes(activityQuery.trim().toLowerCase())).length ? (
               <div className="studio-activity-list">
-                {activity.map((a) => (
+                {activity.filter((a) => !activityQuery.trim() || `${a.title} ${a.route}`.toLowerCase().includes(activityQuery.trim().toLowerCase())).map((a) => (
                   <article key={a.id}>
                     <span className="activity-icon">
                       <Icon name="arrow" size={16} />
@@ -689,6 +733,7 @@ export default function Studio({
                 above; activity will appear when the backend records it.
               </p>
             )}
+            </SkeletonHandoff>
           </section>
           <footer className="studio-footer">
             <span>Five departments. One shared direction.</span>

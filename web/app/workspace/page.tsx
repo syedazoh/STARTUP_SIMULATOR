@@ -68,7 +68,7 @@ export default async function Workspace({
                 <a href={`/workspace/${b.id}/automation`}>
                   Automation &amp; knowledge
                 </a>
-                <div className="workspace-agent-links" aria-label={`${b.company_name} agent workspaces`}>{["ceo","finance","marketing","operations","strategy"].map(role=><a key={role} href={`/workspace/${encodeURIComponent(b.id)}/agents/${role}`}>{role==="ceo"?"CEO":role==="hr"?"HR":role.charAt(0).toUpperCase()+role.slice(1)} workspace</a>)}</div>
+                <div className="workspace-agent-links" aria-label={`${b.company_name} agent workspaces`}>{["ceo","finance","marketing","operations","hr"].map(role=><a key={role} href={`/workspace/${encodeURIComponent(b.id)}/agents/${role}`}>{role==="ceo"?"CEO":role==="hr"?"HR":role.charAt(0).toUpperCase()+role.slice(1)} workspace</a>)}</div>
                 {" · "}
                 <a href={`/workspace/${b.id}/demo`}>Synthetic launch demo</a>
               </li>
