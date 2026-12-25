@@ -44,8 +44,19 @@ async def get_current_user(
         id=user_doc["user_id"],
         email=user_doc["email"],
         role=user_doc.get("role", "owner"),
+        email_verified=bool(user_doc.get("email_verified", False)),
+        auth_provider=user_doc.get("auth_provider", "google" if user_doc.get("google_sub") else "local"),
         created_at=user_doc["created_at"],
     )
+
+
+async def require_verified_user(user: UserOut = Depends(get_current_user)) -> UserOut:
+    if not user.email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Email verification required",
+        )
+    return user
 
 
 async def require_admin(user: UserOut = Depends(get_current_user)) -> UserOut:
@@ -59,7 +70,7 @@ async def require_admin(user: UserOut = Depends(get_current_user)) -> UserOut:
 async def get_owned_business(
     business_id: str,
     request: Request,
-    user: UserOut = Depends(get_current_user),
+    user: UserOut = Depends(require_verified_user),
 ) -> BusinessOut:
     doc = await find_one(request.app.state.db["businesses"], {"business_id": business_id})
     if doc is None:
@@ -85,7 +96,7 @@ async def get_owned_business(
 async def get_owned_task(
     task_id: str,
     request: Request,
-    user: UserOut = Depends(get_current_user),
+    user: UserOut = Depends(require_verified_user),
 ) -> Dict[str, Any]:
     """Task routes are top-level (/api/tasks/{id}), not business-scoped in the
     URL, so ownership has to be resolved via the task's business_id instead of

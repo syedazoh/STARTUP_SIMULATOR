@@ -98,6 +98,15 @@ async def reconcile(db, run):
                 'role_work', message.model_dump(), role,
                 # Separate run scope retains existing job semantics elsewhere.
                 identity_scope=run['_id'])
+            from ..config import settings as _settings
+            if _settings.redis_url:
+                try:
+                    from redis.asyncio import Redis
+                    async with Redis.from_url(_settings.redis_url, socket_connect_timeout=1, socket_timeout=1) as _r:
+                        await _r.rpush('startup:role-job-wakeup', '1')
+                        await _r.ltrim('startup:role-job-wakeup', -16, -1)
+                except Exception:
+                    pass
             return
         if item['status'] != 'succeeded':
             return

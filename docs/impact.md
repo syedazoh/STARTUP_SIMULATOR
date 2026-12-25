@@ -623,3 +623,159 @@ Validation: `frontend/` **78/78 tests** + lint + Vite build passed; Docker `web`
   - Rebuilt and restarted `docker-web-1` (`http://localhost:3000`).
   - Live Chromium WebGL audit across `/`, `/login`, `/signup`, and `/getting-started`: **0 console/page errors**, `wrapperOpacity: 1`, `canvasOpacity: 0.64–1.0`, visually confirmed on `login-3d-chamber.png` and `guide-3d-chamber.png`.
 - **Rollback**: Revert the 7 files above.
+
+## 2026-12-22 — Support GEMINI_API_KEY in workflow image generation & fix workspace Light-mode button overlap
+- **Reason**: User screenshot showed `POST /api/businesses/.../workflow/ceo/images` returning HTTP `503` ("Image generation is not configured. Set OPENAI_API_KEY") despite `GEMINI_API_KEY` being configured, and the floating `Light mode` button overlapping `Refresh saved work` when scrolled inside `.command-layout`.
+- **Files changed**: `backend/app/config.py`, `backend/app/services/workflow_images.py`, `web/components/appearance.css`, `frontend/src/appearance/appearance.css`.
+- **User-visible behavior**:
+  - `workflow_images.py` now routes image generation & revisions through Google Gemini (`gemini-2.5-flash-image`, configurable via `GEMINI_IMAGE_MODEL`) when `GEMINI_API_KEY` is configured and `OPENAI_API_KEY` is absent, while preserving OpenAI support when `OPENAI_API_KEY` is set. Returns honest HTTP `429` rate-limit/quota messaging instead of a false `503` missing-OpenAI error.
+  - Inside `.command-layout` and `.studio-root` (where `.site-header` is hidden), `.appearance-dock` now docks cleanly at `bottom: 16px; right: 218px` beside `Background motion on`, eliminating overlap with `Refresh saved work` and top-right workspace controls.
+- **Verification**:
+  - `pytest tests/test_workflow_images.py -q`: **3 passed** (isolated from live worker).
+  - `web/` unit tests (**43/43**), `next build`, `tsc --noEmit`: **passed**.
+  - Restarted `startup-simulator-backend` and rebuilt `docker-web-1`.
+- **Note**: Live probe of the configured `GEMINI_API_KEY` against `gemini-2.5-flash-image` and `gemini-3.1-flash-lite-image` returned HTTP `429` (Google AI Studio free-tier image quota exceeded/unavailable on that key); text/chat/planning endpoints continue working normally, and image generation will succeed automatically once image quota is enabled on the key or an `OPENAI_API_KEY` is provided.
+- **Rollback**: Revert the 4 files above.
+
+## 2026-12-22 — Switch workflow image generation to Gemini-only (remove OpenAI dependency)
+- **Reason**: User selected Option 1 (Gemini-only image generation using `GEMINI_API_KEY`, no `OPENAI_API_KEY` needed).
+- **Files changed**: `backend/app/services/workflow_images.py`, `backend/tests/test_workflow_images.py`, `docker/docker-compose.yml`.
+- **User-visible behavior**: Workflow visual drafts and revisions now use exclusively Google Gemini (`generativelanguage.googleapis.com`, `GEMINI_IMAGE_MODEL`, default `gemini-2.5-flash-image`) authenticated via `GEMINI_API_KEY`. Removed OpenAI image endpoints and `OPENAI_API_KEY`/`IMAGE_MODEL` Compose wiring.
+- **Verification**: `pytest tests/test_workflow_images.py -q` — **3 passed** (covers durable job queue, revision with `inlineData`, fixed Gemini origin, 429 `ImageRejected`, and 503 `Uncertain`), and `startup-simulator-backend` restarted cleanly.
+- **Rollback**: Revert the 3 files above.
+
+## 2026-12-22 — Free zero-key image generation via Pollinations.ai (`flux`) with configurable providers
+- **Reason**: User approved `free_image_generation_plan.md` to enable free image generation in **Draft a visual** without requiring paid Gemini image quota or an OpenAI key.
+- **Files changed**: `backend/app/config.py`, `backend/app/services/workflow_images.py`, `backend/tests/test_workflow_images.py`, `docker/docker-compose.yml`.
+- **User-visible behavior**:
+  - `IMAGE_PROVIDER` defaults to `pollinations` (`POLLINATIONS_IMAGE_MODEL=flux`), calling fixed-origin `https://image.pollinations.ai/prompt/...`, normalizing returned JPEG/WebP/PNG bytes cleanly to validated PNG (`<= 3 MiB`), and saving honest provenance (`pollinations:flux`).
+  - Also supports `IMAGE_PROVIDER=huggingface` (with free `HF_TOKEN`) and `IMAGE_PROVIDER=gemini` (with `GEMINI_API_KEY`) via `docker/.env` with zero code changes.
+- **Verification**:
+  - `pytest tests/test_workflow_images.py -q`: **4 passed** (including new fixed-origin Pollinations JPEG→PNG + 429/503 classification test).
+  - Live end-to-end probe inside `startup-simulator-backend`: `LIVE_PNG_MAGIC: True`, `BYTES: 312052`, `PROVIDER: pollinations:flux`.
+- **Rollback**: Revert the 4 files above.
+
+## 2026-12-22 — Remove duplicate team workload chart & fix Finance snapshot chart guard
+- **Reason**: User screenshot showed two identical department task bar charts stacked on Overview (`TaskCharts` + `"Work across the team"`) and `"The financial picture"` falsely showing `"Finance snapshot unavailable"` because `Object.values(finance).every(Number.isFinite)` failed on non-numeric metadata fields in the `/finances` response.
+- **Files changed**: `web/app/workspace/[businessId]/overview-charts.tsx`.
+- **User-visible behavior**:
+  - Removed the duplicate `"Work across the team"` bar panel; `<TaskCharts>` now renders the single authoritative Task Status Donut + Department Workload light-bar chart.
+  - Fixed `"The financial picture"` to validate only the 4 numeric ledger fields (`available`, `revenue`, `expenses`, `monthly_payroll_commitment`) and render full-width in Sunset Plum / Sunset Gold / Emerald / Crimson Rose bars.
+- **Verification**: `web/` unit tests (**43/43**), `next build`, `tsc --noEmit`, and `docker-web-1` rebuild/restart all passed.
+- **Rollback**: Revert `web/app/workspace/[businessId]/overview-charts.tsx`.
+
+## 2026-12-22 — Auto-display generated draft visuals inline in "Draft a visual" & Saved Work
+- **Reason**: User screenshot showed a `succeeded` image job inside `"Draft a visual"` without displaying the generated PNG inline (it previously required manually clicking `"Preview image"` in the left Saved Work column).
+- **Files changed**: `frontend/src/workflow/AgentWorkflow.jsx`.
+- **User-visible behavior**: Succeeded image jobs and saved image artifacts now auto-load their authorized blob preview and display the generated PNG inline with a **Download PNG** button directly inside the `"Draft a visual"` card as well as in Saved Work.
+- **Verification**: `frontend/` tests (**78/78**), `web/` tests (**43/43**), `next build`, `tsc --noEmit`, and `docker-web-1` rebuild/restart all passed.
+- **Rollback**: Revert `frontend/src/workflow/AgentWorkflow.jsx`.
+
+## 2026-12-22 — Fix sidebar navigation from Agent workspaces back to Overview & clean up breadcrumb
+- **Reason**: User reported that clicking `Overview` (or section links) in the left sidebar while on `/workspace/[businessId]/agents/[department]` stayed on the agent page instead of returning to `/workspace/[businessId]`, and the sidebar also contained a duplicate `"Legacy HR records"` link.
+- **Files changed**: `web/app/workspace/[businessId]/command-center.tsx`.
+- **User-visible behavior**:
+  - Sidebar `Overview`, `Team setup`, `Departments`, `Goals & plans`, and `Tasks & approvals` now link directly to `/workspace/[businessId]` (and its section anchors) whenever viewing an individual agent workspace.
+  - Removed the duplicate `"Legacy HR records"` sidebar item so **Agent workspaces** cleanly lists **CEO, Finance, Marketing, Operations, HR**.
+  - Updated the top breadcrumb to show clickable `Workspace / Overview / [Role]` on agent workspaces.
+- **Verification**: `web/` unit tests (**43/43**), `next build`, `tsc --noEmit`, and `docker-web-1` rebuild/restart all passed.
+- **Rollback**: Revert `web/app/workspace/[businessId]/command-center.tsx`.
+
+## 2026-12-22 — Dedicated `role-worker` service (`--role all`) & Redis wakeups for Seven-role analysis
+- **Reason**: Seven-role distributed analysis runs (`distributed_runs`) stayed `queued (Attempts: 0)` in local Docker Compose because no `role_worker` container was running.
+- **Files changed**: `backend/app/role_worker.py`, `backend/app/services/distributed.py`, `docker/docker-compose.yml`.
+- **User-visible behavior**:
+  - Extended `role_worker.py` with `--role all` (preserving single-role `--role <name>` for per-role Kubernetes/production scaling), recording worker heartbeats in `role_worker_health`, and waking on Redis `startup:role-job-wakeup` (with automatic 1s sleep fallback).
+  - Added Redis wake hints in `distributed.py` when `reconcile()` enqueues `role_work` jobs and in `role_worker.py` (`startup:job-wakeup`) on job completion so all 7 steps (`CEO → Marketing → Finance → Operations → HR → Support → Strategy`) progress immediately without polling lag.
+  - Added the lightweight `role-worker` service (`startup-simulator-role-worker`) to `docker/docker-compose.yml` reusing the `docker-backend` image with the built-in `--healthcheck` probe.
+- **Verification**:
+  - `pytest tests/test_distributed.py -q`: **9 passed**.
+  - `startup-simulator-role-worker` started cleanly and recorded live heartbeat `('253e323ba028', 'all')` in `role_worker_health`.
+- **Rollback**: Stop/remove `role-worker` and revert the 3 files above.
+
+## 2026-12-22 — Marketing-only visual drafting & Context-Aware Executive Suggestions engine
+- **Reason**: User approved `suggestions_and_marketing_visuals_plan.md` to scope `"Draft a visual"` exclusively to Marketing (download & manual upload) and provide live, data-grounded executive suggestions (capital/runway, hiring/workforce, campaigns, failed-task recovery, and cross-department coordination) across Overview and every agent workspace.
+- **Files changed**: `frontend/src/workflow/AgentWorkflow.jsx`, `web/lib/executive-suggestions.ts`, `web/components/executive-suggestions-panel.tsx`, `web/app/workspace/[businessId]/command-center.tsx`, `web/tests/executive-suggestions.test.mjs`.
+- **User-visible behavior**:
+  - `"Draft a visual"` now renders **only** in the **Marketing** workspace (`/agents/marketing`), framed for downloading PNGs to upload manually without social logins.
+  - Added the **Executive Suggestions** panel to both **Overview** (top prioritized cross-department recommendations with direct workspace links) and every **Agent workspace** (role-specific advisory cards citing exact live recorded funds, payroll, expenses, team counts, and tasks, with one-click `"Copy suggested prompt"`).
+- **Verification**:
+  - `frontend/` unit tests (**78/78**): **passed**.
+  - `web/` unit tests (**46/46**, including 3 new tests in `executive-suggestions.test.mjs`): **passed**.
+  - `next build` (Turbopack), `tsc --noEmit`, and `docker-web-1` rebuild/restart: **passed**.
+- **Rollback**: Revert the 5 files above.
+
+## 2026-12-22 — Boost Light-mode 3D background contrast & visibility
+- **Reason**: User screenshot showed the 3D background washed out to near-invisible pale tones in Light mode.
+- **Files changed**: `frontend/src/landing/Atmosphere.jsx`, `frontend/src/appearance/appearance.css`, `web/components/appearance.css`.
+- **User-visible behavior**: Updated Light-mode 3D material palette to deep Sunset Plum, Royal Burgundy, and Burnt Amber (`#44174E`, `#662249`, `#A34054`, `#D9762F`), raised dot-matrix cylinder opacities (`0.68`/`0.54`), and bumped Light-mode `.studio-ambient-canvas` opacity (`0.86` landing / `0.72` workspaces) so the 3D background stands out crisply behind Light-mode frosted glass cards.
+- **Verification**: `web/` tests (**46/46**), `next build`, `tsc --noEmit`, `docker-web-1` rebuild, and live Chromium Light-mode screenshot (`guide-light-3d.png`) passed.
+- **Rollback**: Revert the 3 files above.
+
+## 2026-12-24 — Integrate `autosim-nextjs-reference` Obsidian Smoked Glass & BoardroomShell kit into `web/`
+- **Reason**: User requested planning and executing the integration of `c:\Users\RTC\Downloads\autosim-nextjs-reference` into the Next.js `web/` frontend under `/goal`.
+- **Files added**:
+  - `web/public/images/boardroom-bg.jpg`
+  - `web/components/ui/autosim-glass.css`
+  - `web/components/ui/GlassPrimitives.tsx` (`AmbientBackground`, `GlassPanel`, `GlassCard`, `GradientText`, `SectionHeading`, `PremiumButton`, `GlassModal`)
+  - `web/components/ui/ExecutiveWidgets.tsx` (`AgentStatus`, `ExecutiveMetric`, `AgentCard`, `ActivityTimeline`, `CircularHealthDial`)
+  - `web/components/layout/BoardroomShell.tsx` (floating top pill navigation + executive quick switcher + floating left vertical icon dock + master smoked-glass `amberRim` viewport)
+  - `web/lib/workspace-readiness.ts` (`computeWorkspaceReadiness`)
+  - `web/tests/workspace-readiness.test.mjs`
+- **Files modified**: `web/app/layout.tsx`, `web/app/workspace/page.tsx`, `web/app/workspace/[businessId]/command-center.tsx`, `frontend/src/workflow/AgentWorkflow.jsx`.
+- **User-visible behavior**:
+  - Business workspaces (`/workspace/[businessId]`) and all 5 agent workspaces (`/agents/ceo|finance|marketing|operations|hr`) now render inside `<BoardroomShell>` with `boardroom-bg.jpg`, smoked obsidian glass (`.autosim-shell-glass`, `.amber-rim-edge`), floating top pill navigation, and floating left vertical icon dock, with full Light/Dark theme support and WCAG AA contrast.
+  - Overview (`/workspace/[businessId]`) now displays real recorded `ExecutiveMetric` cards, the `CircularHealthDial` (truthful 0–100% readiness computed from saved team, ledger, and tasks), and the live `ActivityTimeline`, alongside `ExecutiveSuggestionsPanel`, `OverviewCharts`, and existing approval/proposal controls.
+  - Business Selector (`/workspace`) uses `<GlassPanel amberRim>` and `GradientText` for a seamless visual transition.
+- **Verification**:
+  - `npm --prefix frontend test`: **78/78 passed**.
+  - `npm --prefix web test`: **49/49 passed** (including 3 new `workspace-readiness.test.mjs` tests).
+  - `npm --prefix web run typecheck` (`tsc --noEmit`) & `npm --prefix web run build` (Next.js 16 Turbopack): **passed**.
+  - Live Chromium Playwright verification (`verify-boardroom-shell.cjs` against `next start`): `boardroom-bg.jpg` HTTP `200`, `overflow: false` on desktop (`1440×900`) & mobile (`390×844`), verified `hasShellGlass`, `hasAmberRim`, `hasPillBar`, `hasLeftDock`, `hasDial`, `hasTimeline`, `hasSuggestions`, and visually inspected `boardroom-shell-overview-dark.png`, `boardroom-shell-overview-light.png`, and `boardroom-shell-ceo-dark.png`.
+  - **Unrun check**: Docker `web` container rebuild was skipped because Docker Desktop was not running after the host reboot; once Docker Desktop is started, run `docker compose --env-file docker/.env -f docker/docker-compose.yml up -d --build --no-deps web` (or run `npm --prefix web run dev` locally).
+- **Rollback**: Revert the files listed above.
+
+
+## 2026-12-24 — Single-System UI Polish (Preserving Sunset Plum Theme) & Tactile Motion
+- **Scope**: Reverted the competing Obsidian/Amber theme override and `boardroom-bg.jpg` photo backdrop so the entire web app uses the single existing Sunset Plum theme (`appearance.css`, synced byte-identical across `web/` and `frontend/`).
+- **Refinements**:
+  - Removed filler badges (`LIVE COMPANY HUD`, `Simulation advisory · live snapshot`, `Planned`, `Live Feed` eyebrow, and filler metric sub-labels), duplicate navigation (left icon dock), and random italics (`<em>` / `.italic`) across `LandingExperience.jsx`, `PlayableSimShowcase.jsx`, `TaskQueue.jsx`, `command-center.tsx`, and `executive-suggestions-panel.tsx`.
+  - Wired **Magnetic Buttons** (`MagneticButton`), **Tap Pill Glide** (`usePillGlide` with `[aria-current="page"]` support), **Button-to-Progress** (`.ux-progress-btn`), and **Skeleton Handoff** (`SkeletonHandoff` + route-level `loading.tsx` skeletons for `/workspace`, `/workspace/[businessId]`, and `/workspace/[businessId]/agents/[department]`).
+  - Added specific route `<title>` metadata across `/`, `/workspace`, `/workspace/[businessId]`, `/workspace/[businessId]/agents/[department]`, and `/getting-started`.
+  - Fixed a defensive `display()` crash on undefined task/report strings in `command-center.tsx`.
+- **Verification**: `npm --prefix frontend test` (78/78 passed), `npm --prefix web test` (49/49 passed), `npm --prefix web run typecheck` (0 errors), `npm --prefix web run build` (12/12 routes built), live Chromium Playwright audit across Dark/Light/CEO/Mobile (`overflow: false`, `emCount: 0`, `errors: []`).
+
+
+## 2026-12-25 — Executive Floor 3D Responsiveness, Full-App Mobile Polish, Tap Pill Glide & Duplicate Theme Toggle Fix
+- **Duplicate Light/Dark Button**: Replaced direct-child `body:has(.launch-page)>.appearance-dock` with descendant `body:has(.launch-page) .appearance-dock` across `web/components/appearance.css`, `frontend/src/appearance/appearance.css`, and both `landing.css` copies, and added a `.launch-page` DOM guard in `frontend/src/appearance/Appearance.jsx` so only 1 theme button renders on every route.
+- **Executive Floor 3D Responsiveness**: Updated `coverDistance(aspect)` in `frontend/src/studio/scene.mjs` to keep all 5 seated executives framed on narrow/portrait aspect ratios, switched `.launch-canvas` to responsive `aspect-ratio: 16/9` across `frontend/src/landing/landing.css` and `web/components/landing/landing.css`, and made `.launch-stage-top` a clean non-overlapping header strip on `<= 600px` phones.
+- **Full-App Responsiveness & Tap Pill Glide**: Added mobile horizontal-scroll pill bars and hero CTA stacking in `web/components/ui/autosim-glass.css`, responsive 3D Boardroom stack in `web/components/studio/studio.css`, `minmax(min(280px, 100%), 1fr)` in `web/components/executive-suggestions-panel.tsx`, and expanded `usePillGlide` to `ExpandedAgentTabs` (`ReferenceComponents.jsx`) and `.workflow-role-nav` (`AgentWorkflow.jsx`).
+- **Verification**: `npm --prefix frontend test` (78/78), `npm --prefix web test` (49/49), `npm --prefix web run typecheck` (0 errors), `npm --prefix web run build` (12/12 routes), and 5-viewport Chromium audit (`320px`, `390px`, `768px`, `1024px`, `1440px`) confirming `visibleThemeButtons: 1` on every route and `16:9` (`1.78`) Executive Floor framing with all 5 executives visible on mobile and desktop.
+
+
+## 2026-12-25 — Toggleable Responsive Slide Sidebar
+- **Implementation**: Upgraded `web/components/layout/BoardroomShell.tsx` and `web/components/ui/autosim-glass.css` (plus `menu` and `panel` icons in `web/components/studio/icon.tsx`) with a collapsible desktop sidebar (`256px` expanded ↔ `72px` icon rail, persisted in `localStorage`) and a mobile/tablet (`<= 960px`) slide-over drawer with blurred scrim, close button, and `Escape`-key dismissal—bound to the existing Sunset Plum theme and Tap Pill Glide.
+- **Verification**: `npm --prefix web test` (49/49), `npm --prefix web run typecheck` (0 errors), `npm --prefix web run build` (12/12 routes), and live Chromium Playwright check verifying desktop expanded (`256px`), desktop collapsed (`72px`), mobile open drawer + scrim + `Escape` close, all with zero horizontal overflow.
+
+
+## 2026-12-25 — Live Bi-Directional Business Profile & Updated Walkthrough Video
+- **Backend Bi-Directional Sync**:
+  - Added `ledger.adjust_capital()` (`backend/app/services/ledger.py`) and `POST /api/businesses/{business_id}/finances/adjust` (`backend/app/api/routes/businesses.py`) with optimistic concurrency, `cash_minor >= reserved_minor` guard, immutable `"owner_capital_adjustment"` journal entries, profile note logging, and `agent_registry.invalidate()`.
+  - Added `backend/app/services/profile_sync.py` wired into `execute_task()` (`backend/app/services/tasks.py`) so approved `recruitment_request`, `resource_request`, `campaign_launch`, and `budget_request` executions automatically update business headcount/workforce/resources and `business_profiles.custom_context`.
+  - Invalidated `agent_registry` on profile (`POST /profile`, `POST /profile/context`) and workforce (`PUT /workforce`) updates so all 5 AI executives stay synced immediately.
+  - Added 3 backend regression tests in `backend/tests/test_business_profile_sync.py` (3/3 passed).
+- **Frontend Business Profile (`/workspace/[businessId]/profile`)**:
+  - Added `Business Profile` link in `BoardroomShell.tsx` and built `page.tsx`, `actions.ts`, `profile-client.tsx`, and `loading.tsx` with live simulated budget controls, company identity, shared executive context, `WorkforceEditor`, and live agent sync feed.
+- **Updated Walkthrough Video**:
+  - Recorded an 8-chapter walkthrough (`scripts/walkthrough/record-current.cjs`) of the current Sunset Plum glassmorphism interface, transcoded via `ffmpeg` to phone-compatible H.264 `quick-start.mp4`, updated `quick-start-poster.jpg` and `quick-start.vtt` in both `web/public/media/` and `frontend/public/media/`.
+
+
+## 2026-12-25 — SHA-256 Email Verification (Resend) & Direct Google OAuth 2.0 + PKCE Login
+- **Backend (`FastAPI` + `MongoDB`)**:
+  - Added `backend/app/services/email_verification.py`: single-use 256-bit verification tokens stored strictly as SHA-256 hex digests in `email_verification_tokens`, atomic claim/mark-verified verification (`POST /api/auth/verify-email`), 60s server-side resend cooldown (`POST /api/auth/resend-verification`), and Resend REST API delivery (sandboxed under pytest).
+  - Added `backend/app/services/google_oauth.py`: direct Google OAuth 2.0 + PKCE (`S256` / SHA-256) code exchange (`POST /api/auth/google/exchange`) with RS256 Google JWKS OIDC `id_token` verification (`aud`, `iss`, `exp`, `email_verified`), safe account linking (blocks unverified native-account takeover; links verified accounts), and public provider capability discovery (`GET /api/auth/providers` — never exposes secrets).
+  - Updated `backend/app/config.py`, `backend/app/models/auth_schemas.py`, `backend/app/api/deps.py`, `backend/app/api/routes/auth.py`, `docker/docker-compose.yml`, and `backend/.env.example`.
+- **Frontend (`Next.js`)**:
+  - Added `web/app/api/auth/google/start/route.ts` (PKCE SHA-256 `code_challenge` + CSRF `state` in `HttpOnly; SameSite=Lax` cookie), updated `web/app/auth/callback/route.ts` (constant-time `state` verification + FastAPI exchange + native `HttpOnly` session cookies), and added `web/components/google-signin-button.tsx` on `/login` and `/signup`.
+  - Wired `web/app/actions.ts`, `web/app/verify-email/page.tsx`, `web/app/verify-email/verify-email-client.tsx`, and `web/app/workspace/page.tsx` for end-to-end SHA-256 token verification, live Resend cooldown, and workspace Verified/unverified status badges.
+- **Verification**: Backend pytest `57/57 passed` (`test_email_verification_and_google_oauth.py`, `test_auth.py`, `test_login_throttle.py`, `test_account_isolation.py`, `test_auth_bridge.py`), `web` unit tests `49/49 passed`, `tsc --noEmit` `0` errors, Docker Compose build and live health check verified.

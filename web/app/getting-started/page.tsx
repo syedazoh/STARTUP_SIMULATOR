@@ -1,6 +1,9 @@
 import Walkthrough from "../../components/onboarding/quick-start";
 
-export const metadata = { title: "User Guide | Startup Simulator" };
+export const metadata = {
+  title: "User Guide — AutoSim",
+  description: "Learn how to create a startup, review AI executive proposals, and operate the 3D Boardroom.",
+};
 
 export default function GettingStarted() {
   return (

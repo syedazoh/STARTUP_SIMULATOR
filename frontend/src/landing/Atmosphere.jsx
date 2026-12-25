@@ -245,6 +245,7 @@ export default function Atmosphere({ loadThree, theme = 'dark', enabled = true }
         renderer = new THREE.WebGLRenderer({
           canvas,
           alpha: true,
+          premultipliedAlpha: false,
           antialias: true,
           powerPreference: 'low-power',
         });
@@ -506,27 +507,31 @@ export default function Atmosphere({ loadThree, theme = 'dark', enabled = true }
 
         const applyTheme = (mode) => {
           const isLight = mode === 'light';
-          ambient.intensity = isLight ? 1.2 : 0.78;
-          keyLight.intensity = isLight ? 1.6 : 2.0;
-          rimLight.intensity = isLight ? 1.2 : 1.6;
-          plumMat.color.setHex(isLight ? 0x8b4675 : 0x662249);
-          plumMat.emissive.setHex(isLight ? 0x44174e : 0x2c0e36);
-          roseGoldMat.color.setHex(isLight ? 0xc26074 : 0xa34054);
-          amberMat.color.setHex(isLight ? 0xf2b073 : 0xed9e59);
-          pearlOrbMat.color.setHex(isLight ? 0xf4d5d2 : 0xe9bcb9);
-          shardMat.color.setHex(isLight ? 0xa34054 : 0xed9e59);
-          chamberMat.uniforms.uBaseColor.value.setHex(isLight ? 0xead4d4 : 0x28153d);
-          chamberMat.uniforms.uLightA.value.setHex(isLight ? 0xa34054 : 0xed9e59);
-          chamberMat.uniforms.uLightB.value.setHex(isLight ? 0x662249 : 0xc76b98);
-          chamberMat.uniforms.uOpacity.value = isLight ? 0.22 : 0.36;
-          bannerMat1.uniforms.uColorA.value.setHex(isLight ? 0x662249 : 0xed9e59);
+          ambient.intensity = isLight ? 1.05 : 0.78;
+          keyLight.intensity = isLight ? 1.85 : 2.0;
+          rimLight.intensity = isLight ? 1.55 : 1.6;
+          plumMat.color.setHex(isLight ? 0x44174e : 0x662249);
+          plumMat.emissive.setHex(isLight ? 0x2a0d38 : 0x2c0e36);
+          roseGoldMat.color.setHex(isLight ? 0xa34054 : 0xa34054);
+          roseGoldMat.emissive.setHex(isLight ? 0x5c1836 : 0x44174e);
+          amberMat.color.setHex(isLight ? 0xd9762f : 0xed9e59);
+          amberMat.emissive.setHex(isLight ? 0x7c3416 : 0x662249);
+          pearlOrbMat.color.setHex(isLight ? 0x662249 : 0xe9bcb9);
+          pearlOrbMat.emissive.setHex(isLight ? 0x44174e : 0x662249);
+          shardMat.color.setHex(isLight ? 0x662249 : 0xed9e59);
+          shardMat.emissive.setHex(isLight ? 0xa34054 : 0xa34054);
+          chamberMat.uniforms.uBaseColor.value.setHex(isLight ? 0xc59ab5 : 0x28153d);
+          chamberMat.uniforms.uLightA.value.setHex(isLight ? 0x662249 : 0xed9e59);
+          chamberMat.uniforms.uLightB.value.setHex(isLight ? 0xa34054 : 0xc76b98);
+          chamberMat.uniforms.uOpacity.value = isLight ? 0.34 : 0.36;
+          bannerMat1.uniforms.uColorA.value.setHex(isLight ? 0x44174e : 0xed9e59);
           bannerMat1.uniforms.uColorB.value.setHex(isLight ? 0xa34054 : 0xe9bcb9);
-          bannerMat1.uniforms.uOpacity.value = isLight ? 0.36 : 0.52;
-          bannerMat2.uniforms.uColorA.value.setHex(isLight ? 0xa34054 : 0xa34054);
-          bannerMat2.uniforms.uColorB.value.setHex(isLight ? 0x44174e : 0xed9e59);
-          bannerMat2.uniforms.uOpacity.value = isLight ? 0.28 : 0.38;
-          postMat.uniforms.uAmount.value = isLight ? 0.015 : 0.026;
-          postMat.uniforms.uBloom.value = isLight ? 0.2 : 0.36;
+          bannerMat1.uniforms.uOpacity.value = isLight ? 0.68 : 0.52;
+          bannerMat2.uniforms.uColorA.value.setHex(isLight ? 0x662249 : 0xa34054);
+          bannerMat2.uniforms.uColorB.value.setHex(isLight ? 0xc86a28 : 0xed9e59);
+          bannerMat2.uniforms.uOpacity.value = isLight ? 0.54 : 0.38;
+          postMat.uniforms.uAmount.value = isLight ? 0.018 : 0.026;
+          postMat.uniforms.uBloom.value = isLight ? 0.24 : 0.36;
         };
         applyThemeRef.current = applyTheme;
         applyTheme(themeRef.current);

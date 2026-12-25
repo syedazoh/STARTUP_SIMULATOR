@@ -1,6 +1,6 @@
 export default function Icon({
   name,
-  size = 20,
+  size = 18,
 }: {
   name: string;
   size?: number;
@@ -23,6 +23,11 @@ export default function Icon({
     cross: "M6 6l12 12M18 6L6 18",
     signal: "M5 19v-4M10 19V11M15 19V7M20 19V3",
     logout: "M9 4H4v16h5M12 12h9m-4-4l4 4-4 4",
+    book: "M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5zm0 0v16",
+    users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+    building: "M4 21h16M6 21V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v16M9 8h2m2 0h2M9 12h2m2 0h2M9 16h6",
+    menu: "M4 7h16M4 12h16M4 17h16",
+    panel: "M4 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5zm5-1v16",
   };
   return (
     <svg

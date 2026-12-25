@@ -1,11 +1,9 @@
 import TaskCharts from "../../../../frontend/src/charts/TaskCharts";
-import {
-  departments,
-  labels,
-  type Workspace,
-} from "../../../lib/workspace-contracts";
+import { type Workspace } from "../../../lib/workspace-contracts";
+
 const format = (value: number) =>
   new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(value);
+
 function Bars({
   items,
   label,
@@ -39,52 +37,37 @@ function Bars({
     </dl>
   );
 }
-export default function OverviewCharts({ data,businessId }: { data: Workspace;businessId:string }) {
+
+export default function OverviewCharts({
+  data,
+  businessId,
+}: {
+  data: Workspace;
+  businessId: string;
+}) {
   const finance = data.finances.data;
-  const colors = ["#b9a0ed", "#d8c4a2", "#d99cce", "#e1b49e", "#97ace0"];
+  const available = Number(finance?.available);
+  const revenue = Number(finance?.revenue);
+  const expenses = Number(finance?.expenses);
+  const payroll = Number(finance?.monthly_payroll_commitment ?? 0);
+  const financeReady =
+    !data.finances.error &&
+    Boolean(finance) &&
+    [available, revenue, expenses, payroll].every(Number.isFinite);
+
   return (
     <div className="overview-charts">
-      <TaskCharts records={data.tasks.data} businessId={businessId} error={data.tasks.error}/>
-      <section className="overview-panel">
-        <div className="overview-panel-heading">
-          <h2>Work across the team</h2>
-          <span>Loaded task snapshot</span>
-        </div>
-        {data.tasks.error ? (
-          <p role="alert">
-            Task distribution unavailable. Refresh to try again.
-          </p>
-        ) : data.tasks.data.length ? (
-          <Bars
-            label="Tasks by department"
-            items={departments.map((key, i) => ({
-              name: labels[key],
-              value: data.tasks.data.filter((t) => t.agent === key).length,
-              color: colors[i],
-            }))}
-          />
-        ) : (
-          <div className="overview-empty">
-            <h3>A clear floor, ready for work.</h3>
-            <p>
-              No tasks loaded yet. Create a proposal or ask the CEO for a plan
-              below.
-            </p>
-          </div>
-        )}
-        <p className="overview-caption">
-          Latest 200 tasks. Counts show recorded assignments, not completion
-          rates.
-        </p>
-      </section>
-      <section className="overview-panel">
+      <TaskCharts
+        records={data.tasks.data}
+        businessId={businessId}
+        error={data.tasks.error}
+      />
+      <section className="overview-panel" style={{ gridColumn: "1 / -1" }}>
         <div className="overview-panel-heading">
           <h2>The financial picture</h2>
           <span>Simulator ledger units</span>
         </div>
-        {data.finances.error ||
-        !finance ||
-        !Object.values(finance).every(Number.isFinite) ? (
+        {!financeReady ? (
           <div className="overview-empty">
             <h3>Finance snapshot unavailable</h3>
             <p>
@@ -95,18 +78,10 @@ export default function OverviewCharts({ data,businessId }: { data: Workspace;bu
           <Bars
             label="Recorded financial snapshot"
             items={[
-              {
-                name: "Available funds",
-                value: finance.available,
-                color: "#b9a0ed",
-              },
-              { name: "Revenue", value: finance.revenue, color: "#d8c4a2" },
-              { name: "Expenses", value: finance.expenses, color: "#d99cce" },
-              {
-                name: "Monthly payroll",
-                value: finance.monthly_payroll_commitment,
-                color: "#97ace0",
-              },
+              { name: "Available funds", value: available, color: "#ed9e59" },
+              { name: "Revenue", value: revenue, color: "#87f5c9" },
+              { name: "Expenses", value: expenses, color: "#ef8896" },
+              { name: "Monthly payroll", value: payroll, color: "#c97eb8" },
             ]}
           />
         )}

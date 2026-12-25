@@ -1,11 +1,24 @@
 "use client";
 import AgentWorkflow from "../../../components/agent-workflow";
+import ExecutiveSuggestionsPanel from "../../../components/executive-suggestions-panel";
 import Recommendations from "../../../components/recommendations";
 import WorkforceEditor from "../../../components/workforce-editor";
 import Avatar from "../../../components/agent-avatar";
 import Icon from "../../../components/studio/icon";
 import OverviewCharts from "./overview-charts";
-import { MOCK_DATA } from "../../../lib/mock-simulation-data";
+import { BoardroomShell } from "../../../components/layout/BoardroomShell";
+import { GlassCard, SectionHeading } from "../../../components/ui/GlassPrimitives";
+import {
+  ActivityTimeline,
+  CircularHealthDial,
+  ExecutiveMetric,
+} from "../../../components/ui/ExecutiveWidgets";
+import {
+  MagneticButton,
+  SkeletonHandoff,
+  usePillGlide,
+} from "../../../../frontend/src/appearance/TactileUI";
+import { computeWorkspaceReadiness } from "../../../lib/workspace-readiness";
 import "./command-center.css";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -27,32 +40,8 @@ import {
   type Task,
   type Workspace,
 } from "../../../lib/workspace-contracts";
-const display = (v: string) => v.replaceAll("_", " ");
-function SparklineSvg({ points, stroke }: { points: number[]; stroke: string }) {
-  if (!points.length) return null;
-  const min = Math.min(...points);
-  const max = Math.max(...points);
-  const span = max - min || 1;
-  const coords = points
-    .map((p, i) => {
-      const x = (i / Math.max(1, points.length - 1)) * 88;
-      const y = 22 - ((p - min) / span) * 18;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(" ");
-  return (
-    <svg width="88" height="24" viewBox="0 0 88 24" aria-hidden="true">
-      <polyline
-        fill="none"
-        stroke={stroke}
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        points={coords}
-      />
-    </svg>
-  );
-}
+const display = (v?: string | null) =>
+  typeof v === "string" ? v.replaceAll("_", " ") : "";
 const timestamp = (value: string) => {
   const date = utcInstant(value);
   return date
@@ -281,110 +270,90 @@ export default function CommandCenter({
       t.status,
     ),
   );
+  const executedCount = tasks.filter((t) => t.status === "executed").length;
+  const readiness = computeWorkspaceReadiness(business, data);
+  const { containerRef: filterRef, pill: filterPill } = usePillGlide(department);
+  const timelineItems = tasks.slice(0, 5).map((t) => ({
+    id: t.id,
+    actor: labels[t.agent as Department] || t.agent.toUpperCase(),
+    message: `${t.objective || display(t.action_type)} · ${display(t.status)}`,
+    time: timestamp(t.created_at),
+  }));
+
+  const pageTitle = initialDepartment
+    ? initialDepartment === "ceo"
+      ? "CEO Planning & Review"
+      : `${labels[initialDepartment]} Department Operations`
+    : business.company_name;
+
   return (
-    <div className="command-layout">
-      <aside className="command-sidebar">
-        <a className="command-wordmark" href="/workspace">
-          <Icon name="studio" />
-          <span>
-            Startup<strong>simulator</strong>
-          </span>
-        </a>
-        <div className="command-business">
-          <span>Business workspace</span>
-          <strong>{business.company_name}</strong>
-          <small>{business.industry}</small>
-        </div>
-        <nav aria-label="Command center navigation">
-          <a href="#overview" aria-current={initialDepartment?undefined:"page"}>
-            <Icon name="signal" />
-            Overview
-          </a>
-          <a href="#team-setup">Team setup</a>
-          <a href="#departments">
-            <Icon name="cube" />
-            Departments
-          </a>
-          <a href={initialDepartment?`/workspace/${encodeURIComponent(business.id)}#ceo-plans`:"#ceo-plans"}>
-            <Icon name="list" />
-            Goals & plans
-          </a>
-          <a href="#tasks">
-            <Icon name="check" />
-            Tasks & approvals
-          </a>
-          <a href={`/workspace/${encodeURIComponent(business.id)}/boardroom`}>
-            <Icon name="studio" />
-            3D Boardroom
-          </a>
-          <a href={`/workspace/${encodeURIComponent(business.id)}/automation`}>
-            <Icon name="clock" />
-            Automation & knowledge
-          </a>
-          <a href={`/workspace/${encodeURIComponent(business.id)}/distributed`}>
-            <Icon name="signal" />
-            Seven-role analysis
-          </a>
-          <a href={`/workspace/${encodeURIComponent(business.id)}/demo`}>
-            <Icon name="play" />
-            Launch laboratory
-          </a>
-          <div className="command-agent-heading">Agent workspaces</div><a href={`/workspace/${encodeURIComponent(business.id)}/agents/hr`}>Legacy HR records</a>{departments.map(role=><a key={role} aria-current={initialDepartment===role?'page':undefined} href={`/workspace/${encodeURIComponent(business.id)}/agents/${role}`}><Icon name="cube"/>{labels[role]}</a>)}
-        </nav>
-        <div className="command-sidebar-bottom">
-          <a href="/getting-started">Product demo & guide</a>
-          <a href="/workspace">All businesses</a>
-          <p>
-            Owner-led decisions.
-            <br />
-            Five connected departments.
-          </p>
-        </div>
-      </aside>
-      <div className="command-center" aria-busy={busy} id="overview">
+    <div className="command-layout is-boardroom-shell" style={{ display: "block", padding: 0, maxWidth: "none" }}>
+      <BoardroomShell business={business} initialDepartment={initialDepartment}>
+      <div className="command-center" aria-busy={busy} id="overview" style={{ padding: 0, maxWidth: "none" }}>
         <section className="hero compact">
           <div className="command-breadcrumb">
-            Workspace <span>/</span> Overview
+            <a href="/workspace">Startups</a> <span>/</span>{" "}
+            {initialDepartment ? (
+              <>
+                <a href={`/workspace/${encodeURIComponent(business.id)}`}>
+                  {business.company_name}
+                </a>{" "}
+                <span>/</span> {labels[initialDepartment]}
+              </>
+            ) : (
+              "Command Center"
+            )}
           </div>
-          <h1>{initialDepartment?`${labels[initialDepartment]} workspace`:business.company_name}</h1>
+          <h1>{pageTitle}</h1>
           <p>
-            {initialDepartment?`${business.company_name} · Department tasks, proposals, settings and saved conversations.`:"Your business, in focus. Review the work, the resources and the next decision."}
+            {initialDepartment
+              ? `${business.company_name} · Review proposals, saved conversations, and department execution.`
+              : "Review recorded finances, department progress, and pending owner approvals."}
           </p>
-          <a
+          <MagneticButton
             className="command-boardroom-link"
             href={`/workspace/${encodeURIComponent(business.id)}/boardroom`}
           >
-            Open 3D Boardroom <Icon name="chevron" />
-          </a>
+            Open 3D Boardroom <Icon name="chevron" size={16} />
+          </MagneticButton>
         </section>
         {initialDepartment&&(
           <>
             <div className="agent-workspace-intro">
               <Avatar agent={initialDepartment} caption={`${labels[initialDepartment]} avatar`}/>
               <div>
-                <h2>Your {labels[initialDepartment]} working space</h2>
-                <p>{initialDepartment==="ceo"?"Use the planning form below to review goals and assignments. CEO review is separate from your final owner approval.":"Use the proposal form below for simulated work. Review execution mode and reasoning policy before sending requests."} Open Automation &amp; knowledge for jobs, deadlines and documents.</p>
-                <a href={`/workspace/${encodeURIComponent(business.id)}/automation`}>Open automation &amp; knowledge →</a>
+                <p>{initialDepartment==="ceo"?"Review goals and departmental assignments below. CEO review remains separate from your final owner approval.":"Submit simulated department work below and review saved outputs."} Open Automation for scheduled jobs, deadlines, and knowledge files.</p>
+                <a href={`/workspace/${encodeURIComponent(business.id)}/automation`} style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                  <span>Open automation &amp; knowledge</span>
+                  <Icon name="arrow" size={15} />
+                </a>
               </div>
             </div>
             <div className="agent-workspace-body">
+              <ExecutiveSuggestionsPanel business={business} data={data} role={initialDepartment}/>
               <AgentWorkflow businessId={business.id} role={initialDepartment}/>
               {initialDepartment!=="strategy"&&<details className="agent-saved-recs"><summary>Earlier saved recommendation records</summary><Recommendations businessId={business.id} role={initialDepartment}/></details>}
             </div>
           </>
         )}
-        <p className="demo-label">
-          Simulation workspace · Department actions change simulated business
-          state. Real email, hiring, purchasing and social publication are not
-          performed by these forms.
-        </p>
-        <div className="workspace-toolbar">
+        <div className="workspace-toolbar" style={{ marginTop: "20px" }}>
           <button
-            className="secondary"
+            className="secondary ux-progress-btn"
+            data-pending={busy ? "true" : "false"}
             disabled={busy}
             onClick={() => void refresh()}
           >
-            {busy ? "Working…" : "Refresh workspace"}
+            {busy ? (
+              <>
+                <span className="ux-progress-spinner" aria-hidden="true" />
+                <span>Refreshing…</span>
+              </>
+            ) : (
+              <>
+                <Icon name="refresh" size={15} />
+                <span>Refresh</span>
+              </>
+            )}
           </button>
           <label className="inline-label">
             <input
@@ -392,12 +361,12 @@ export default function CommandCenter({
               checked={live}
               onChange={(e) => setLive(e.target.checked)}
             />{" "}
-            Refresh every 15 seconds
+            Auto-refresh (15s)
           </label>
           <small>
             {lastRead
-              ? `Last refreshed ${timestamp(lastRead)}`
-              : "Loaded from saved backend records"}
+              ? `Updated ${timestamp(lastRead)}`
+              : "Simulated workspace · no external spending or publishing"}
           </small>
         </div>
         <div aria-live="polite">
@@ -411,115 +380,84 @@ export default function CommandCenter({
         {!data.tasks.error && pending.length > 0 && (
           <div className="pending-approvals-banner" role="region" aria-label="Pending approvals">
             <div>
-              <strong>{pending.length} proposal{pending.length === 1 ? "" : "s"} awaiting owner approval</strong>
-              <p>Review executive proposals before authorizing simulated execution.</p>
+              <strong>{pending.length} proposal{pending.length === 1 ? "" : "s"} awaiting your approval</strong>
+              <p>Review each proposal before authorizing simulated execution.</p>
             </div>
-            <a className="button" href="#tasks" onClick={() => setDepartment(initialDepartment || "all")}>
+            <MagneticButton className="button" href="#tasks" onClick={() => setDepartment(initialDepartment || "all")}>
               Review approvals ({pending.length})
-            </a>
+            </MagneticButton>
           </div>
         )}
         {!initialDepartment && (
         <>
-        <section aria-label="Executive KPI strip" className="hero-kpi-strip">
-          <article className="hero-kpi-card">
-            <div className="hero-kpi-top">
-              <span>Simulated funds</span>
-              <span className="hero-kpi-delta hero-kpi-delta--up">Live</span>
+        <SkeletonHandoff loading={busy} rows={4}>
+          <section aria-label="Startup operations summary" className="autosim-exec-overview-row">
+            <div className="autosim-metrics-grid">
+              <ExecutiveMetric
+                label="Available simulated funds"
+                value={
+                  data.finances.error || !data.finances.data
+                    ? "Unavailable"
+                    : numeric(data.finances.data.available)
+                }
+              />
+              <ExecutiveMetric
+                label="Awaiting owner approval"
+                value={data.tasks.error ? "Unavailable" : String(pending.length)}
+                detail={pending.length ? "Action needed" : undefined}
+              />
+              <ExecutiveMetric
+                label="Recorded executions"
+                value={data.tasks.error ? "Unavailable" : String(executedCount)}
+              />
+              <ExecutiveMetric
+                label="In progress"
+                value={data.tasks.error ? "Unavailable" : String(active.length)}
+              />
             </div>
-            <div className="hero-kpi-val">
-              {data.finances.error || !data.finances.data
-                ? "Unavailable"
-                : numeric(data.finances.data.available)}
-            </div>
-            <SparklineSvg points={[62, 68, 66, 74, 79, 84, 88]} stroke="#10b981" />
-          </article>
-          {MOCK_DATA.kpiPreviews.map((kpi) => {
-            const isDown = kpi.delta.trim().startsWith("-");
-            const strokeMap: Record<string, string> = {
-              emerald: "var(--app-ok-ink, #10b981)",
-              cyan: "var(--app-info-ink, #06b6d4)",
-              purple: "var(--app-accent, #a47deb)",
-              amber: "var(--app-warn-ink, #f59e0b)",
-              rose: "var(--app-danger-ink, #f43f5e)",
-            };
-            return (
-              <article className="hero-kpi-card" key={kpi.id}>
-                <div className="hero-kpi-top">
-                  <span>{kpi.label}</span>
-                  <span className={`hero-kpi-delta ${isDown ? "hero-kpi-delta--down" : "hero-kpi-delta--up"}`}>
-                    {kpi.delta}
-                  </span>
-                </div>
-                <div className="hero-kpi-val">{kpi.value}</div>
-                <SparklineSvg points={kpi.sparkline} stroke={strokeMap[kpi.tone] ?? "#a47deb"} />
-              </article>
-            );
-          })}
-        </section>
-        <section aria-label="Workspace overview" className="workspace-metrics">
-          {[
-            ["Awaiting owner", data.tasks.error ? null : pending.length],
-            ["In review / execution", data.tasks.error ? null : active.length],
-            [
-              "Recorded executions",
-              data.tasks.error
-                ? null
-                : tasks.filter((t) => t.status === "executed").length,
-            ],
-            [
-              "Available simulated funds",
-              data.finances.error || !data.finances.data
-                ? null
-                : numeric(data.finances.data.available),
-            ],
-          ].map(([label, value], index) => (
-            <div className="metric" key={label}>
-              <div className="command-metric-heading">
-                <span>{label}</span>
-                <Icon name={["check", "clock", "list", "signal"][index]} />
-              </div>
-              <strong>{value ?? "Unavailable"}</strong>
-              <small>Saved workspace snapshot</small>
-            </div>
-          ))}
-        </section>
-        <small>
-          Task counts cover the latest 200 tasks, not lifetime totals. Executed
-          means an execution was recorded; inspect its result for the business
-          outcome.
-        </small>
-        <div className="overview-bottom">
+
+            <GlassCard className="autosim-dial-card">
+              <CircularHealthDial value={readiness.score} label={readiness.label} />
+              <small className="autosim-dial-caption">
+                {readiness.factors.length
+                  ? readiness.factors.join(" · ")
+                  : "Workspace readiness"}
+              </small>
+            </GlassCard>
+
+            <GlassCard>
+              <SectionHeading title="Recent activity" />
+              <ActivityTimeline items={timelineItems} />
+            </GlassCard>
+          </section>
+        </SkeletonHandoff>
+
+        <section aria-label="Operations and financial charts" style={{ margin: "28px 0" }}>
           <OverviewCharts data={data} businessId={business.id}/>
-          <aside className="overview-attention">
-            <div>
-              <span>Needs your attention</span>
-              <strong>{data.tasks.error ? "—" : pending.length}</strong>
-            </div>
-            <h2>You have the final say.</h2>
-            <p>
-              {data.tasks.error
-                ? "Task snapshot unavailable. Refresh before reviewing actions."
-                : pending.length
-                  ? "Review the exact proposal before authorizing an action."
-                  : "No owner decisions in the loaded task snapshot."}
-            </p>
-            <a href="#tasks" onClick={() => setDepartment(initialDepartment || "all")}>
-              Open approval inbox <Icon name="chevron" />
-            </a>
-            <small>Approval can execute an eligible action.</small>
-          </aside>
-        </div>
+        </section>
+
+        <ExecutiveSuggestionsPanel business={business} data={data}/>
         </>
         )}
         {!initialDepartment&&<WorkforceEditor business={business}/>}
         {agentTools}
-        <section className="card wide" id="departments">
-          <h2>{initialDepartment?`${labels[initialDepartment]} tasks and proposals`:"Your five departments"}</h2>
+        <section className="card wide" id="departments" style={{ marginTop: "28px" }}>
+          <h2>{initialDepartment?`${labels[initialDepartment]} proposals`:"Departments"}</h2>
           <p>
-{initialDepartment?"This page shows the selected department. Use Agent workspaces in the sidebar to open another role.":"Select a department to see its tasks and proposal form. CEO planning remains separate from owner authorization."}
+            {initialDepartment?"Submit a new proposal or inspect recorded tasks for this department.":"Filter by department to review tasks or submit a new proposal."}
           </p>
-          {!initialDepartment&&<div className="department-nav" aria-label="Department filters">
+          {!initialDepartment&&<div className="department-nav ux-pill-track" ref={filterRef} aria-label="Department filters">
+            {filterPill.visible && (
+              <span
+                className="ux-pill-indicator"
+                aria-hidden="true"
+                style={{
+                  width: filterPill.width,
+                  height: filterPill.height,
+                  transform: `translate3d(${filterPill.left}px, ${filterPill.top}px, 0)`,
+                }}
+              />
+            )}
             <button
               aria-pressed={department === "all"}
               className="secondary"
@@ -597,7 +535,9 @@ export default function CommandCenter({
                     work.
                   </small>
                 </p>
-                <button disabled={busy}>Submit proposal</button>
+                <button className="ux-progress-btn" data-pending={busy ? "true" : "false"} disabled={busy}>
+                  {busy ? (<><span className="ux-progress-spinner" aria-hidden="true" /><span>Submitting…</span></>) : "Submit proposal"}
+                </button>
               </form>
             )}
         </section>
@@ -629,7 +569,9 @@ export default function CommandCenter({
                 placeholder="Prepare a product launch within our available budget."
                 required
               />
-              <button disabled={busy}>Generate draft plan</button>
+              <button className="ux-progress-btn" data-pending={busy ? "true" : "false"} disabled={busy}>
+                {busy ? (<><span className="ux-progress-spinner" aria-hidden="true" /><span>Generating…</span></>) : "Generate draft plan"}
+              </button>
               <small>
                 Uses the configured AI provider. Failure remains visible; no
                 fallback plan is presented as an AI result.
@@ -961,6 +903,7 @@ export default function CommandCenter({
           <small>Latest 100 reports.</small>
         </section>
       </div>
+      </BoardroomShell>
     </div>
   );
 }

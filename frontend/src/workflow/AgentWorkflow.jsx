@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import useAgentVoice from "./useAgentVoice";
+import { usePillGlide } from "../appearance/TactileUI";
 
 export const WORKFLOW_ROLES = [
   "ceo",
@@ -58,6 +59,7 @@ export default function AgentWorkflow({
     lock = useRef(false),
     keys = useRef({}),
     urls = useRef({});
+  const { containerRef: roleNavRef, pill: rolePill } = usePillGlide(role);
   const voice = useAgentVoice(
     setText,
     role === "finance" || role === "operations" ? "en-GB" : "en-US",
@@ -153,6 +155,25 @@ export default function AgentWorkflow({
       if (speakReplies) voice.speak(result.reply.spoken_response);
     }
   }
+  const loadedPreviews = useRef(new Set());
+  useEffect(() => {
+    const ids = new Set();
+    for (const a of artifacts) {
+      if (a.kind === "image" && a.artifact_id) ids.add(a.artifact_id);
+    }
+    for (const job of data.images || []) {
+      if (job.status === "succeeded") {
+        const aid = job.result?.artifact_id || job.job_id;
+        if (aid) ids.add(aid);
+      }
+    }
+    for (const aid of ids) {
+      if (urls.current[aid] || loadedPreviews.current.has(aid)) continue;
+      loadedPreviews.current.add(aid);
+      void preview(aid);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [artifacts, data.images, businessId, role]);
   async function preview(artifactId, download = false, artifactRole = role) {
     try {
       let url = urls.current[artifactId];
@@ -205,7 +226,22 @@ export default function AgentWorkflow({
           Refresh saved work
         </button>
       </header>
-      <nav className="workflow-role-nav" aria-label="Five agent workspaces">
+      <nav
+        ref={roleNavRef}
+        className="workflow-role-nav ux-pill-track"
+        aria-label="Five agent workspaces"
+      >
+        {rolePill.visible && (
+          <span
+            className="ux-pill-indicator"
+            aria-hidden="true"
+            style={{
+              width: rolePill.width,
+              height: rolePill.height,
+              transform: `translate3d(${rolePill.left}px, ${rolePill.top}px, 0)`,
+            }}
+          />
+        )}
         {WORKFLOW_ROLES.map((agent) => (
           <a
             key={agent}
@@ -600,11 +636,12 @@ export default function AgentWorkflow({
           </section>
         </div>
         <aside className="workflow-workbench">
+          {role === "marketing" && (
           <section>
             <h3>Draft a visual</h3>
             <p>
-              Illustrations only. Data charts come from saved records. No social
-              account or publishing.
+              Generate downloadable campaign visuals (PNG) to pair with your
+              post packs and upload manually — no social account or publishing.
             </p>
             <form
               onSubmit={async (event) => {
@@ -636,29 +673,65 @@ export default function AgentWorkflow({
                 Generate draft visual
               </button>
             </form>
-            {data.images.map((job) => (
-              <div className="workflow-job" key={job.job_id}>
-                <strong>{job.status.replaceAll("_", " ")}</strong>
-                <p>{job.payload.brief}</p>
-                {job.error && <p role="alert">{job.error}</p>}
-                {job.status === "failed" && (
-                  <button
-                    disabled={busy}
-                    type="button"
-                    onClick={() => void act("retry", {}, job.job_id)}
-                  >
-                    Retry same image job
-                  </button>
-                )}
-                {job.status === "reconciliation_required" && (
-                  <p>
-                    Outcome uncertain. Inspect the provider outcome before
-                    generating again.
-                  </p>
-                )}
-              </div>
-            ))}
+            {(data.images || []).map((job) => {
+              const aid = job.result?.artifact_id || job.job_id;
+              return (
+                <div className="workflow-job" key={job.job_id}>
+                  <strong>{job.status.replaceAll("_", " ")}</strong>
+                  <p>{job.payload.brief}</p>
+                  {job.status === "succeeded" && previews[aid] && (
+                    <img
+                      src={previews[aid]}
+                      alt={`${names[role]} generated visual: ${job.payload.brief.slice(0, 120)}`}
+                      style={{
+                        width: "100%",
+                        height: "auto",
+                        borderRadius: "12px",
+                        marginTop: "10px",
+                        display: "block",
+                        border: "1px solid var(--app-line)",
+                      }}
+                    />
+                  )}
+                  {job.status === "succeeded" && (
+                    <div className="workflow-actions" style={{ marginTop: "10px" }}>
+                      {!previews[aid] && (
+                        <button
+                          type="button"
+                          onClick={() => void preview(aid)}
+                        >
+                          Show visual
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void preview(aid, true)}
+                      >
+                        Download PNG
+                      </button>
+                    </div>
+                  )}
+                  {job.error && <p role="alert">{job.error}</p>}
+                  {job.status === "failed" && (
+                    <button
+                      disabled={busy}
+                      type="button"
+                      onClick={() => void act("retry", {}, job.job_id)}
+                    >
+                      Retry same image job
+                    </button>
+                  )}
+                  {job.status === "reconciliation_required" && (
+                    <p>
+                      Outcome uncertain. Inspect the provider outcome before
+                      generating again.
+                    </p>
+                  )}
+                </div>
+              );
+            })}
           </section>
+          )}
           {(boardroom || role === "ceo") && (
             <section>
               <h3>Coordinate a launch</h3>

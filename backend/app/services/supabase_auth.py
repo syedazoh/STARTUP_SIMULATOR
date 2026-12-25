@@ -67,6 +67,8 @@ def public_user(doc):
         id=doc["user_id"],
         email=doc["email"],
         role=doc.get("role", "owner"),
+        email_verified=True,
+        auth_provider="supabase",
         created_at=doc["created_at"],
     )
 
@@ -92,6 +94,8 @@ async def resolve_user(db, token):
             "user_id": user_id,
             "email": email,
             "role": "owner",
+            "email_verified": True,
+            "auth_provider": "supabase",
             "created_at": datetime.now(timezone.utc),
             "encrypted_data_key": encrypt_data_key(generate_data_key()),
         }

@@ -37,19 +37,20 @@ def available(account):
     return account["cash_minor"] - account["reserved_minor"]
 
 
-def entry(account, kind, value, task_id=None, event_id=None):
-    account["entries"].append(
-        {
-            "id": str(uuid4()),
-            "kind": kind,
-            "amount_minor": value,
-            "task_id": task_id,
-            "event_id": event_id,
-            "cash_minor": account["cash_minor"],
-            "reserved_minor": account["reserved_minor"],
-            "created_at": datetime.now(timezone.utc),
-        }
-    )
+def entry(account, kind, value, task_id=None, event_id=None, reason=None):
+    row = {
+        "id": str(uuid4()),
+        "kind": kind,
+        "amount_minor": value,
+        "task_id": task_id,
+        "event_id": event_id,
+        "cash_minor": account["cash_minor"],
+        "reserved_minor": account["reserved_minor"],
+        "created_at": datetime.now(timezone.utc),
+    }
+    if reason:
+        row["reason"] = reason
+    account["entries"].append(row)
 
 
 async def account_for(db, business, runtime):
@@ -247,6 +248,38 @@ async def credit(db, business, runtime, value, event_id):
         entry(a, "simulation_revenue", value, event_id=event_id)
 
     return await mutate(db, business, runtime, change)
+
+
+async def adjust_capital(db, business, runtime, delta_minor: int, reason: str = ""):
+    if not isinstance(delta_minor, int) or delta_minor == 0:
+        raise HTTPException(
+            status_code=422, detail="Capital adjustment must be a non-zero finite amount"
+        )
+    cleaned_reason = (reason or "").strip()[:300]
+
+    def change(a):
+        next_cash = a["cash_minor"] + delta_minor
+        if next_cash < a["reserved_minor"]:
+            raise HTTPException(
+                status_code=409,
+                detail="Cannot reduce simulated funds below currently reserved task holds",
+            )
+        if next_cash < 0:
+            raise HTTPException(
+                status_code=409,
+                detail="Simulated cash balance cannot be negative",
+            )
+        a["cash_minor"] = next_cash
+        entry(
+            a,
+            "owner_capital_adjustment",
+            delta_minor,
+            reason=cleaned_reason or "Owner simulated budget update",
+        )
+
+    account = await mutate(db, business, runtime, change)
+    sync_finance(runtime, account)
+    return account
 
 
 def sync_finance(runtime, account):

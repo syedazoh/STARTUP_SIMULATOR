@@ -174,7 +174,7 @@ export function usePillGlide(activeKey) {
     const el = containerRef.current;
     if (!el) return;
     const active = el.querySelector(
-      '[aria-pressed="true"], [aria-selected="true"], .active',
+      '[aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .active',
     );
     if (!active) {
       setPill((p) => (p.visible ? { ...p, visible: false } : p));

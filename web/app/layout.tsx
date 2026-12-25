@@ -2,6 +2,7 @@ import "./globals.css";
 import "../components/workflow.css";
 import "../components/appearance.css";
 import "../components/interactions.css";
+import "../components/ui/autosim-glass.css";
 import Appearance from "../components/appearance";
 import "../components/agent-avatar.css";
 import { headers } from "next/headers";
@@ -31,8 +32,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata = {
-  title: "AutoSim | Executive Studio",
-  description: "AutoSim (Autonomous Startup Simulator) — enterprise multi-agent business simulation platform",
+  title: "AutoSim — Virtual Startup Simulator with Five AI Executives",
+  description:
+    "Run a virtual startup with CEO, Finance, Marketing, HR, and Operations AI executives under human-in-the-loop approvals.",
 };
 export default async function Layout({
   children,

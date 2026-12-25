@@ -57,7 +57,7 @@ function TaskCard({ businessId, task }) {
       {task.previous_payload && <details className="text-xs"><summary>Before the last revision</summary><p>{formatPayload(task.previous_payload)}</p></details>}
       {task.status === 'needs_changes' && <p className="text-xs">Revision is blocked or pending. Retry with clear feedback, or edit the proposal on its department page. Original approval is disabled.</p>}
       {task.owner_feedback && (
-        <p className="text-xs text-gray-400 italic">Your feedback: "{task.owner_feedback}"</p>
+        <p className="text-xs text-gray-400">Your feedback: "{task.owner_feedback}"</p>
       )}
 
       {task.status === 'awaiting_asset' ? (

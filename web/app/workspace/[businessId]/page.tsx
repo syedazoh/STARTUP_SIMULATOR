@@ -1,8 +1,13 @@
+import type { Metadata } from "next";
 import { backend } from "../../../lib/backend";
 import { readWorkspace } from "./actions";
 import CommandCenter from "./command-center";
 import type { Business } from "../../../lib/workspace-contracts";
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: "Command Center — AutoSim",
+  description: "Review recorded finances, department progress, and owner approvals.",
+};
 export default async function BusinessWorkspace({
   params,
 }: {

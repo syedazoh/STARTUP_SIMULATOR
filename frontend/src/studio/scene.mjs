@@ -325,11 +325,18 @@ export function createStudio(
   const mouse = new THREE.Vector2();
 
   const coverDistance = (aspect) => {
+    const safeAspect = Math.max(aspect || 16 / 9, 0.55);
     const fovRad = (camera.fov * Math.PI) / 180;
     const halfTan = Math.tan(fovRad / 2);
     const distH = STAGE_H / 2 / halfTan;
-    const distW = STAGE_W / 2 / (halfTan * Math.max(aspect, 0.5));
-    // Slightly closer than exact cover so gentle parallax never reveals edges
+    const distW = STAGE_W / 2 / (halfTan * safeAspect);
+    if (safeAspect < 16 / 9) {
+      // On narrow/portrait viewports, pull back enough to keep all 5 seated executives
+      // (spanning ~82% of stage width) visible instead of cropping HR & Operations off-screen.
+      const fitExecutives = (STAGE_W * 0.84) / 2 / (halfTan * safeAspect);
+      return Math.min(distW * 0.96, Math.max(distH * 0.91, fitExecutives));
+    }
+    // Landscape: slightly closer than exact cover so gentle parallax never reveals edges
     return Math.min(distH, distW) * 0.91;
   };
 

@@ -8,7 +8,21 @@ from ..deps import get_current_user
 from ...core.crypto import encrypt_data_key, generate_data_key
 from ...core.security import create_access_token, hash_password, verify_password
 from ...database.utils import ensure_unique_index, find_one
-from ...models.auth_schemas import TokenOut, UserCreate, UserLogin, UserOut
+from ...models.auth_schemas import (
+    AuthProvidersOut,
+    ForgotPasswordIn,
+    GoogleExchangeIn,
+    ResendVerificationIn,
+    ResetPasswordIn,
+    TokenOut,
+    UserCreate,
+    UserLogin,
+    UserOut,
+    VerifyEmailCodeIn,
+    VerifyEmailIn,
+    VerifyEmailOut,
+)
+from ...services import email_verification, google_oauth, password_reset
 from ...services.sessions import (COOKIE_NAME, check_cookie_request, create_session,
     rotate_refresh, revoke_session, set_refresh_cookie, clear_refresh_cookie, token_hash)
 from ...core.security import decode_access_claims
@@ -40,10 +54,21 @@ async def register(payload: UserCreate, request: Request):
         "email": email,
         "hashed_password": hash_password(payload.password),
         "role": "owner",
+        "email_verified": False,
+        "auth_provider": "local",
         "encrypted_data_key": encrypt_data_key(generate_data_key()),
         "created_at": created_at,
     })
-    return UserOut(id=user_id, email=email, role="owner", created_at=created_at)
+    raw_token, raw_code, _ = await email_verification.issue_verification_token(db, user_id, email)
+    await email_verification.send_verification_email(email, raw_token, raw_code)
+    return UserOut(
+        id=user_id,
+        email=email,
+        role="owner",
+        email_verified=False,
+        auth_provider="local",
+        created_at=created_at,
+    )
 
 
 from ...core.login_throttle import check_login_attempt
@@ -59,7 +84,8 @@ async def login(payload: UserLogin, request: Request, response: Response):
     email = payload.email.lower()
     await check_login_attempt(db, email)
     user_doc = await find_one(db["users"], {"email": email})
-    if user_doc is None or not verify_password(payload.password, user_doc.get("hashed_password", "")):
+    stored_hash = (user_doc.get("hashed_password") or "") if user_doc is not None else ""
+    if user_doc is None or not stored_hash or not verify_password(payload.password, stored_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
 
     session_id, refresh = await create_session(db, user_doc["user_id"])
@@ -131,4 +157,122 @@ async def supabase_session(request: Request, response: Response, user: UserOut =
     session_id, refresh = await create_session(request.app.state.db, user.id)
     set_refresh_cookie(response, refresh)
     return TokenOut(access_token=create_access_token(subject=user.id, session_id=session_id))
+
+
+@router.get("/providers", response_model=AuthProvidersOut)
+async def auth_providers():
+    enabled = google_oauth.is_google_oauth_configured()
+    return AuthProvidersOut(
+        google_enabled=enabled,
+        google_client_id=(settings.google_client_id or "").strip() if enabled else None,
+        google_redirect_uri=(settings.google_redirect_uri or "http://localhost:3000/auth/callback").strip() if enabled else None,
+        email_verification_enabled=True,
+        verification_algorithm="SHA-256",
+    )
+
+
+@router.post("/verify-email", response_model=VerifyEmailOut)
+async def verify_email(payload: VerifyEmailIn, request: Request):
+    result = await email_verification.verify_email_token(request.app.state.db, payload.token)
+    return VerifyEmailOut(**result)
+
+
+@router.post("/verify-email-code", response_model=VerifyEmailOut)
+async def verify_email_code(payload: VerifyEmailCodeIn, request: Request):
+    result = await email_verification.verify_email_code(
+        request.app.state.db, payload.email, payload.code
+    )
+    return VerifyEmailOut(**result)
+
+
+@router.post("/resend-verification")
+async def resend_verification(payload: ResendVerificationIn, request: Request):
+    db = request.app.state.db
+    email = payload.email.lower()
+    allowed, retry_after = await email_verification.check_resend_cooldown(db, email)
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Please wait {retry_after} seconds before requesting another verification code.",
+            headers={"Retry-After": str(retry_after)},
+        )
+    delivery = None
+    user_doc = await find_one(db["users"], {"email": email})
+    if user_doc is not None and not user_doc.get("email_verified", False):
+        raw_token, raw_code, _ = await email_verification.issue_verification_token(db, user_doc["user_id"], email)
+        delivery = await email_verification.send_verification_email(email, raw_token, raw_code)
+    if delivery and not delivery.get("sent") and delivery.get("mode") in {"resend_error", "unconfigured"}:
+        detail = delivery.get("error") or f"HTTP {delivery.get('status_code', 'error')}"
+        hint = (
+            " With onboarding@resend.dev, Resend only delivers to your own Resend account email until you verify a domain."
+            if delivery.get("status_code") == 403
+            else ""
+        )
+        return {
+            "status": "delivery_blocked",
+            "message": f"Verification email could not be sent ({detail}).{hint}",
+        }
+    return {
+        "status": "sent",
+        "message": "If an unverified account exists for this email, a fresh 6-digit verification code and link have been sent.",
+    }
+
+
+@router.post("/forgot-password")
+async def forgot_password(payload: ForgotPasswordIn, request: Request):
+    db = request.app.state.db
+    email = payload.email.lower()
+    allowed, retry_after = await password_reset.check_reset_cooldown(db, email)
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Please wait {retry_after} seconds before requesting another reset code.",
+            headers={"Retry-After": str(retry_after)},
+        )
+    delivery = None
+    user_doc = await find_one(db["users"], {"email": email})
+    if user_doc is not None:
+        raw_code, _ = await password_reset.issue_reset_code(db, user_doc["user_id"], email)
+        delivery = await password_reset.send_password_reset_email(email, raw_code)
+    if delivery and not delivery.get("sent") and delivery.get("mode") in {"resend_error", "unconfigured"}:
+        detail = delivery.get("error") or f"HTTP {delivery.get('status_code', 'error')}"
+        hint = (
+            " With onboarding@resend.dev, Resend only delivers to your own Resend account email until you verify a domain."
+            if delivery.get("status_code") == 403
+            else ""
+        )
+        return {
+            "status": "delivery_blocked",
+            "message": f"Password reset email could not be sent ({detail}).{hint}",
+        }
+    return {
+        "status": "sent",
+        "message": "If an account exists for this email, a 6-digit password reset code has been sent.",
+    }
+
+
+@router.post("/reset-password", response_model=VerifyEmailOut)
+async def reset_password(payload: ResetPasswordIn, request: Request):
+    result = await password_reset.reset_password_with_code(
+        request.app.state.db, payload.email, payload.code, payload.new_password
+    )
+    return VerifyEmailOut(**result)
+
+
+@router.post("/google/exchange", response_model=TokenOut)
+async def google_exchange(payload: GoogleExchangeIn, request: Request, response: Response):
+    origin = request.headers.get("origin")
+    if origin is not None and origin not in settings.allowed_origins:
+        raise HTTPException(status_code=403, detail="Invalid login origin")
+    identity = await google_oauth.exchange_google_code(
+        payload.code,
+        payload.code_verifier,
+        payload.redirect_uri,
+    )
+    db = request.app.state.db
+    user_doc = await google_oauth.resolve_or_create_google_user(db, identity)
+    session_id, refresh = await create_session(db, user_doc["user_id"])
+    set_refresh_cookie(response, refresh)
+    token = create_access_token(subject=user_doc["user_id"], session_id=session_id)
+    return TokenOut(access_token=token)
 

@@ -452,6 +452,12 @@ async def execute_task(
             run_id=claimed.get("run_id"),
         )
         await snapshot_agents(db, business.id, runtime.agent_manager)
+        if status == "executed":
+            from .profile_sync import sync_profile_from_execution
+
+            await sync_profile_from_execution(
+                db, agent_registry, business, completed, result
+            )
         from .supervision import report_task
 
         await report_task(db, business, runtime, completed, before)

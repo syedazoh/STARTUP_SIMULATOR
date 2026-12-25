@@ -80,6 +80,10 @@ async def upsert_profile(
     else:
         await db["business_profiles"].update_one({"business_id": business.id}, {"$set": doc})
 
+    registry = getattr(request.app.state, "agent_registry", None)
+    if registry is not None:
+        await registry.invalidate(business.id)
+
     return _to_profile_out(doc)
 
 
@@ -104,6 +108,10 @@ async def add_context_note(
             {"$set": {"custom_context": custom_context, "updated_at": updated_at}},
         )
         doc = {**existing, "custom_context": custom_context, "updated_at": updated_at}
+
+    registry = getattr(request.app.state, "agent_registry", None)
+    if registry is not None:
+        await registry.invalidate(business.id)
 
     # TODO(Phase 7): re-embed custom_context into this business's RAG collection.
     return _to_profile_out(doc)

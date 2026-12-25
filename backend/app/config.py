@@ -29,6 +29,16 @@ class Settings(BaseSettings):
     supabase_url: Optional[str] = None
     supabase_publishable_key: Optional[str] = None
 
+    # Resend email verification (SHA-256 single-use verification tokens)
+    app_url: str = "http://localhost:3000"
+    resend_api_key: Optional[str] = None
+    resend_from_email: str = "onboarding@resend.dev"
+
+    # Direct Google OAuth 2.0 + PKCE (SHA-256)
+    google_client_id: Optional[str] = None
+    google_client_secret: Optional[str] = None
+    google_redirect_uri: str = "http://localhost:3000/auth/callback"
+
     mongodb_url: str = "mongodb://localhost:27017"
     mongodb_db_name: str = "startup_simulator"
 
@@ -48,6 +58,11 @@ class Settings(BaseSettings):
     image_model: str = 'gpt-image-1'
     gemini_api_key: Optional[str] = None
     gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_image_model: str = "gemini-2.5-flash-image"
+    image_provider: str = "pollinations"
+    pollinations_image_model: str = "flux"
+    hf_token: Optional[str] = None
+    hf_image_model: str = "black-forest-labs/FLUX.1-schnell"
     ai_min_request_interval_seconds: float = Field(default=2.0, ge=0, le=60, allow_inf_nan=False)
 
     secret_key: str = _DEFAULT_SECRET_KEY

@@ -16,6 +16,8 @@ def client(monkeypatch):
 
 def _register_and_login(client, email):
     client.post("/api/auth/register", json={"email": email, "password": "supersecret123"})
+    import asyncio
+    asyncio.run(app.state.db["users"].update_one({"email": email.lower()}, {"$set": {"email_verified": True}}))
     login = client.post("/api/auth/login", json={"email": email, "password": "supersecret123"})
     return login.json()["access_token"]
 

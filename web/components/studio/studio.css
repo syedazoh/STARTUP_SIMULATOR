@@ -1565,3 +1565,24 @@
   font-size: 12px;
   color: var(--app-muted);
 }
+
+
+/* Responsive 16:9 3D Boardroom canvas & mobile stack safeguards */
+@media (max-width: 960px) {
+  .studio-root {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .studio-sidebar {
+    position: static !important;
+    height: auto !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--app-line);
+  }
+  .studio-stage canvas,
+  .studio-canvas canvas {
+    aspect-ratio: 16 / 9;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 210px;
+  }
+}

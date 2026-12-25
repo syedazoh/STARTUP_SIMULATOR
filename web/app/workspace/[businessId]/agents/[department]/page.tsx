@@ -1,11 +1,17 @@
+import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import {backend} from '../../../../../lib/backend';
-import {allDepartments,type Business,type Department} from '../../../../../lib/workspace-contracts';
+import {allDepartments,labels,type Business,type Department} from '../../../../../lib/workspace-contracts';
 import {readWorkspace} from '../../actions';
 import CommandCenter from '../../command-center';
 import AgentTools from './tools';
 import {readAgentTools} from './actions';
 export const dynamic='force-dynamic';
+export async function generateMetadata({params}:{params:Promise<{department:string}>}):Promise<Metadata>{
+ const {department}=await params;
+ const label=allDepartments.includes(department as Department)?labels[department as Department]:'Department';
+ return {title:`${label} Workspace — AutoSim`};
+}
 export default async function AgentPage({params}:{params:Promise<{businessId:string;department:string}>}){
  const {businessId,department}=await params;
  if(!allDepartments.includes(department as Department))notFound();

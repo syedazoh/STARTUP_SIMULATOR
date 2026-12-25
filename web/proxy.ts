@@ -1,4 +1,4 @@
-import {ACCESS_COOKIE,REFRESH_COOKIE,restoreNative,refreshedCookie,accessOptions} from "./lib/native-session";
+import {ACCESS_COOKIE,REFRESH_COOKIE,appUrl,nativeUser,restoreNative,refreshedCookie,accessOptions} from "./lib/native-session";
 import { NextResponse, type NextRequest } from "next/server";
 export async function proxy(request: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
@@ -23,7 +23,17 @@ export async function proxy(request: NextRequest) {
   if(!request.nextUrl.pathname.startsWith('/workspace'))return response;
   try{
     const session=await restoreNative(request.cookies.get(ACCESS_COOKIE)?.value,request.cookies.get(REFRESH_COOKIE)?.value);
-    if(!session){const destination=new URL('/login',request.url);destination.searchParams.set('next',request.nextUrl.pathname+request.nextUrl.search);return NextResponse.redirect(destination)}
+    if(!session){const destination=new URL('/login',appUrl());destination.searchParams.set('next',request.nextUrl.pathname+request.nextUrl.search);return NextResponse.redirect(destination)}
+    const user=session.user??(await nativeUser(session.access));
+    if(user&&user.email_verified===false){
+      const verify=new URL('/verify-email',appUrl());
+      verify.searchParams.set('status','pending');
+      if(typeof user.email==='string'&&user.email)verify.searchParams.set('email',user.email);
+      const redirectResp=NextResponse.redirect(verify);
+      redirectResp.cookies.set(ACCESS_COOKIE,session.access,accessOptions());
+      if(session.response){const refresh=refreshedCookie(session.response);if(refresh)redirectResp.cookies.set(refresh.name,refresh.value,refresh.options)}
+      return redirectResp;
+    }
     request.cookies.set(ACCESS_COOKIE,session.access);response=next();
     response.cookies.set(ACCESS_COOKIE,session.access,accessOptions());
     if(session.response){const refresh=refreshedCookie(session.response);if(refresh){request.cookies.set(refresh.name,refresh.value);response.cookies.set(refresh.name,refresh.value,refresh.options)}}

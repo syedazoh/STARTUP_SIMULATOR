@@ -13,5 +13,5 @@ export async function openSharedDemo() {
   } catch {
     redirect("/workspace?error=demo_setup");
   }
-  redirect(`/workspace/${encodeURIComponent(id)}/agents/ceo`);
+  redirect(`/workspace/${encodeURIComponent(id)}`);
 }

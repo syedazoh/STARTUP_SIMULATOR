@@ -1,5 +1,5 @@
 @font-face{font-family:Launch Sans;src:url('/fonts/studio-sans.woff2') format('woff2');font-display:swap;font-weight:200 800}
-.public-app:has(.launch-page)>.public-header,body:has(.launch-page)>.site-header,body:has(.launch-page)>.appearance-dock{display:none!important}
+.public-app:has(.launch-page) .public-header,body:has(.launch-page) .site-header,body:has(.launch-page) .appearance-dock{display:none!important}
 body:has(.launch-page){padding-top:0!important}
 .site-main:has(.launch-page){max-width:none;padding:0;margin:0}
 .launch-page{--launch-bg:#100a1e;--launch-ink:#f8f1ff;--launch-muted:#c9bdd9;--launch-glass:rgba(43,29,65,.57);--launch-edge:rgba(218,195,255,.27);--launch-accent:#d7baff;--launch-button:#dfc9ff;--launch-button-ink:#28113e;--launch-soft:rgba(211,175,255,.12);--launch-readable-glass:rgba(27,16,43,.95);position:relative;isolation:isolate;overflow-x:clip;min-height:100vh;background:var(--launch-bg);color:var(--launch-ink);font-family:Launch Sans,Studio Sans,system-ui,sans-serif;font-size:16px;line-height:1.65;transition:background .25s,color .25s;padding:18px clamp(18px,4.5vw,80px) 0;color-scheme:dark}
@@ -123,4 +123,22 @@ body:has(.launch-page){padding-top:0!important}
 @media(max-width:600px){.launch-sculpture{right:-30%;width:150%;height:900px;opacity:.3}.launch-page .launch-video-dialog{padding:18px}.launch-video-heading{gap:10px}}
 
 /* The live sculpture follows the viewport through the footer, not only the hero. */
+/* Responsive 16:9 Executive Floor stage across all phones, tablets, and desktops */
+.launch-hero .launch-canvas,.launch-canvas{height:auto!important;aspect-ratio:16/9;min-height:200px;max-height:580px;width:100%}
+@media(max-width:600px){
+  .launch-stage-top{position:static;inset:auto;padding:10px 12px;border-bottom:1px solid var(--launch-edge);background:var(--launch-soft);align-items:center;gap:8px;flex-wrap:wrap}
+  .launch-stage-top>span{max-width:none;white-space:nowrap;font-size:13px}
+  .launch-page .launch-small{min-height:36px;padding:6px 10px;font-size:13px}
+  .launch-scene-note{display:none}
+  .launch-hero .launch-canvas,.launch-canvas{min-height:190px;max-height:260px}
+}
+@media(min-width:601px) and (max-width:960px){
+  .launch-hero .launch-canvas,.launch-canvas{max-height:440px}
+}
 .launch-page .launch-sculpture{position:fixed;height:100dvh;top:0;mask-image:none}
+
+
+/* Landing Header Nav Pill Glide */
+.launch-nav nav.launch-nav-pills{display:inline-flex;align-items:center;gap:4px;padding:4px;border-radius:12px;background:var(--launch-soft);border:1px solid var(--launch-edge)}
+.launch-nav nav.launch-nav-pills a{padding:7px 14px;border-radius:9px;font-size:14px;font-weight:500;color:var(--launch-muted);transition:color 180ms ease}
+.launch-nav nav.launch-nav-pills a:hover,.launch-nav nav.launch-nav-pills a[aria-current=page]{color:var(--launch-ink);font-weight:600}

@@ -15,13 +15,13 @@ export function LivingStartupLoop({ motion }) {
       <svg className="living-loop-svg" viewBox="0 0 1240 160" fill="none">
         <path
           d="M 90 78 C 190 36, 240 116, 340 78 S 490 38, 610 78 S 760 118, 880 78 S 1020 40, 1140 78"
-          stroke="rgba(164, 125, 235, 0.22)"
+          stroke="var(--app-line)"
           strokeWidth="1.5"
         />
         <path
           className="living-loop-pulse"
           d="M 90 78 C 190 36, 240 116, 340 78 S 490 38, 610 78 S 760 118, 880 78 S 1020 40, 1140 78"
-          stroke="rgba(6, 182, 212, 0.72)"
+          stroke="var(--app-accent)"
           strokeWidth="2"
           strokeLinecap="round"
         />
@@ -70,10 +70,8 @@ export function PlayableHeroHud() {
   return (
     <section className="playable-hud" aria-label="Interactive startup preview HUD">
       <div className="playable-hud-header">
-        <span className="playable-hud-badge">
-          <i /> LIVE COMPANY HUD
-        </span>
-        <span>Interactive preview · synthetic</span>
+        <strong>Interactive startup preview</strong>
+        <span>Synthetic simulation</span>
       </div>
       <div className="playable-hud-metrics">
         <div className="playable-hud-stat">
@@ -93,7 +91,7 @@ export function PlayableHeroHud() {
         <svg width="130" height="32" viewBox="0 0 130 32" aria-hidden="true">
           <polyline
             fill="none"
-            stroke="var(--app-ok-ink, #10b981)"
+            stroke="var(--app-accent)"
             strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -205,7 +203,7 @@ export function InteractiveBentoGrid() {
               const shifted = INCIDENTS[(idx + tickerOffset) % INCIDENTS.length];
               return (
                 <div key={shifted.text} className="bento-ticker-item">
-                  <em>{shifted.text}</em>
+                  <span>{shifted.text}</span>
                   <span>{shifted.tag}</span>
                 </div>
               );
