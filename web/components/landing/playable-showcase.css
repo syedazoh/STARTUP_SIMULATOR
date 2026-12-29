@@ -25,11 +25,11 @@ html[data-interface-theme="light"] .living-loop-bg {
 }
 .living-loop-svg {
   position: absolute;
-  top: 76px;
+  top: 12px;
   left: 50%;
   transform: translateX(-50%);
   width: min(1240px, 96vw);
-  height: 160px;
+  height: 120px;
 }
 .living-loop-pulse {
   stroke: var(--app-accent, #c5a4ed);

@@ -35,10 +35,13 @@ import type { Snapshot, Task, Transfer } from "./types";
 
 const time = (value?: string) => {
   if (!value || Number.isNaN(Date.parse(value))) return "Recorded";
-  return new Date(value).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return (
+    new Date(value).toLocaleTimeString("en-GB", {
+      timeZone: "UTC",
+      hour: "2-digit",
+      minute: "2-digit",
+    }) + " UTC"
+  );
 };
 const initials: Record<string, string> = {
   ceo: "CX",
@@ -737,7 +740,7 @@ export default function Studio({
           </section>
           <footer className="studio-footer">
             <span>Five departments. One shared direction.</span>
-            <span>Last refresh {time(snapshot.updatedAt)}</span>
+            <span suppressHydrationWarning>Last refresh {time(snapshot.updatedAt)}</span>
           </footer>
         </main>
       </div>

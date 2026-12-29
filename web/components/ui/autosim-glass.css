@@ -376,6 +376,7 @@ html[data-appearance] .site-main .autosim-pill-link[aria-current="page"] {
   margin: 0 auto;
   padding: 16px clamp(12px, 2.5vw, 28px) 56px;
   align-items: start;
+  overflow-x: clip;
   transition: grid-template-columns 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -389,6 +390,8 @@ html[data-appearance] .site-main .autosim-pill-link[aria-current="page"] {
   max-height: calc(100dvh - 96px);
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--app-muted) 38%, transparent) transparent;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -400,6 +403,13 @@ html[data-appearance] .site-main .autosim-pill-link[aria-current="page"] {
   border: 1px solid var(--app-line);
   box-shadow: var(--app-shadow);
   transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-interface-theme="light"] .autosim-sidebar {
+  background: rgba(255, 250, 246, 0.94);
+}
+.autosim-viewport-panel > .card {
+  max-width: none;
+  width: 100%;
 }
 
 .autosim-sidebar-top {
@@ -508,15 +518,17 @@ html[data-appearance] .site-main .autosim-sidebar-link {
   border-radius: 10px;
   font-size: 13.5px;
   font-weight: 500;
-  color: var(--app-muted);
+  color: var(--app-ink);
+  opacity: 0.84;
   text-decoration: none;
   white-space: nowrap;
-  transition: color 160ms ease, background-color 160ms ease;
+  transition: color 160ms ease, opacity 160ms ease, background-color 160ms ease;
 }
 
 .autosim-sidebar-link:hover,
 html[data-appearance] .site-main .autosim-sidebar-link:hover {
   color: var(--app-ink);
+  opacity: 1;
   background: var(--app-subtle);
   text-decoration: none;
 }
@@ -526,6 +538,7 @@ html[data-appearance] .site-main .autosim-sidebar-link:hover {
 html[data-appearance] .site-main .autosim-sidebar-link.is-active,
 html[data-appearance] .site-main .autosim-sidebar-link[aria-current="page"] {
   color: var(--app-ink);
+  opacity: 1;
   font-weight: 600;
   background: var(--app-raised);
 }

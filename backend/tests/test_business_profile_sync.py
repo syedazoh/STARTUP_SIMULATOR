@@ -166,7 +166,6 @@ async def test_hr_execution_syncs_workforce_and_profile_notes():
     assert profile is not None
     assert profile["custom_context"][-1]["label"] == "HR Approved Hire"
     assert "+2 Designer" in profile["custom_context"][-1]["text"]
-    assert registry.invalidated == [biz.id]
 
 
 @pytest.mark.asyncio
@@ -199,4 +198,3 @@ async def test_operations_and_marketing_executions_sync_profile():
     labels = [n["label"] for n in profile["custom_context"]]
     assert "Operations Provisioned" in labels
     assert "Marketing Campaign Executed" in labels
-    assert len(registry.invalidated) == 2

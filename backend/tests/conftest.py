@@ -35,3 +35,27 @@ def offline_llm(monkeypatch):
             raise RuntimeError("External LLM calls are disabled in tests")
 
     monkeypatch.setattr("app.core.llm._cached_gemini_llm", lambda *args: UnavailableModel())
+
+
+@pytest.fixture(autouse=True)
+def auto_verify_non_verification_tests(request, monkeypatch):
+    """For general API tests that predate email verification, mark newly registered
+    fixture users verified and avoid external Resend calls. Email verification tests
+    run unmodified against the real unverified registration flow."""
+    if request.node.path.name == "test_email_verification_and_google_oauth.py":
+        return
+
+    from app.services import email_verification
+
+    orig_issue = email_verification.issue_verification_token
+
+    async def _issue_and_verify(db, user_id, email, *, ttl_seconds=email_verification.DEFAULT_TTL_SECONDS):
+        res = await orig_issue(db, user_id, email, ttl_seconds=ttl_seconds)
+        await db["users"].update_one({"user_id": user_id}, {"$set": {"email_verified": True}})
+        return res
+
+    async def _noop_send(email, raw_token, raw_code="", **_kwargs):
+        return {"sent": False, "mode": "test_disabled"}
+
+    monkeypatch.setattr(email_verification, "issue_verification_token", _issue_and_verify)
+    monkeypatch.setattr(email_verification, "send_verification_email", _noop_send)

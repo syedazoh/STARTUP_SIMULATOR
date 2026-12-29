@@ -60,12 +60,13 @@ export default function SignupForm() {
             <span
               key={step}
               style={{
-                height: 4,
+                height: 5,
                 borderRadius: 999,
+                border: "1px solid var(--app-line)",
                 background:
                   strength.score >= step
                     ? barColors[strength.tone]
-                    : "var(--app-raised)",
+                    : "rgba(120, 100, 145, 0.22)",
                 transition: "background 180ms ease",
               }}
             />

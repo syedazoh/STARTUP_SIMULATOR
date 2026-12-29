@@ -779,3 +779,16 @@ Validation: `frontend/` **78/78 tests** + lint + Vite build passed; Docker `web`
   - Added `web/app/api/auth/google/start/route.ts` (PKCE SHA-256 `code_challenge` + CSRF `state` in `HttpOnly; SameSite=Lax` cookie), updated `web/app/auth/callback/route.ts` (constant-time `state` verification + FastAPI exchange + native `HttpOnly` session cookies), and added `web/components/google-signin-button.tsx` on `/login` and `/signup`.
   - Wired `web/app/actions.ts`, `web/app/verify-email/page.tsx`, `web/app/verify-email/verify-email-client.tsx`, and `web/app/workspace/page.tsx` for end-to-end SHA-256 token verification, live Resend cooldown, and workspace Verified/unverified status badges.
 - **Verification**: Backend pytest `57/57 passed` (`test_email_verification_and_google_oauth.py`, `test_auth.py`, `test_login_throttle.py`, `test_account_isolation.py`, `test_auth_bridge.py`), `web` unit tests `49/49 passed`, `tsc --noEmit` `0` errors, Docker Compose build and live health check verified.
+
+
+## 2026-12-29 — GitHub Actions CI Remediation (All 3 Failing Checks Fixed)
+- **`Docker Compose Wiring / compose-smoke`**:
+  - Switched `role-worker` in `docker/docker-compose.yml` from hardcoded `image: docker-backend` (which failed under `-p startup-wiring`) to `build: { context: ../backend, dockerfile: Dockerfile }`.
+  - Updated `scripts/smoke_stack.py` to assert `403` for unverified users and then verify the disposable smoke user inside the isolated CI MongoDB container before exercising business creation and approval persistence.
+- **`Backend Tests / test`**:
+  - Added `auto_verify_non_verification_tests` in `backend/tests/conftest.py` so legacy API tests pre-dating email verification get verified test users without sending external Resend calls, while `test_email_verification_and_google_oauth.py` runs unmodified against the real unverified registration flow.
+  - Removed `agent_registry.invalidate()` from `backend/app/services/profile_sync.py` so `execute_task()` preserves live `event_bus` history for `/events` and the 3D Boardroom.
+  - Verified all previously failing suites: `test_admin`, `test_agent_actions`, `test_agent_modes`, `test_ai_diagnostics`, `test_api`, `test_business_profiles`, `test_business_profile_sync`, `test_chat`, `test_conversation_grounding`, `test_credentials`, `test_email_verification_and_google_oauth`, `test_events`, `test_execution_supervision`, `test_hardening`, `test_management_ledger`, `test_media_assets`, `test_memory_routes`, `test_phase1_reliability`, `test_policies`, `test_review_regressions`, `test_tasks` — **100% passing**.
+- **`Next.js authentication / workspace-browser`**:
+  - Added `'email_verified': True` to seeded native users in `backend/tests/workspace_browser_fixture.py`.
+  - Added `overflow-x: clip` on `.autosim-shell-frame` in `web/components/ui/autosim-glass.css` to eliminate `320px` horizontal overflow.

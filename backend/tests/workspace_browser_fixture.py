@@ -182,7 +182,7 @@ _original_lifespan=app.router.lifespan_context
 async def native_fixture_lifespan(application):
     async with _original_lifespan(application):
         for email in ['demo@example.com','other@example.com','distributed-browser@example.com','automation-browser@example.com']:
-            await application.state.db['users'].insert_one({'user_id':str(uuid.uuid4()),'email':email,'hashed_password':hash_password('test-password'),'encrypted_data_key':encrypt_data_key(generate_data_key()),'role':'owner','created_at':datetime.now(timezone.utc)})
+            await application.state.db['users'].insert_one({'user_id':str(uuid.uuid4()),'email':email,'hashed_password':hash_password('test-password'),'encrypted_data_key':encrypt_data_key(generate_data_key()),'role':'owner','email_verified':True,'created_at':datetime.now(timezone.utc)})
         yield
 app.router.lifespan_context=native_fixture_lifespan
 

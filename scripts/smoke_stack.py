@@ -3,6 +3,7 @@ import argparse
 import http.cookiejar
 import json
 import secrets
+import subprocess
 import time
 import urllib.error
 import urllib.parse
@@ -62,6 +63,15 @@ if args.phase == 'before-restart':
     assert status == 200
     token = login['access_token']
     assert request('/api/auth/me', token=token)[1]['email'] == credentials['email']
+    unverified_status, _ = request('/api/businesses', 'POST', {'company_name': 'Blocked CI test', 'industry': 'Software'}, token)
+    assert unverified_status == 403, f'Expected 403 for unverified user, got {unverified_status}'
+    subprocess.run(
+        [
+            'docker', 'exec', 'startup-simulator-mongo', 'mongosh', '--quiet', 'startup_simulator',
+            '--eval', f'db.users.updateOne({{email: {json.dumps(credentials["email"])}}}, {{$set: {{email_verified: true}}}})',
+        ],
+        check=True,
+    )
     status, business = request('/api/businesses', 'POST', {'company_name': 'CI wiring test', 'industry': 'Software'}, token)
     assert status == 201
     bid = business['id']

@@ -181,11 +181,16 @@ export default function Automation({
         </p>
       )}
       {message && <p role="status">{message}</p>}
-      <p>
+      <p suppressHydrationWarning>
         Worker: {data?.enabled ? "enabled" : "disabled"} · Storage:{" "}
         {data?.durable ? "MongoDB" : "unavailable"} · Last heartbeat:{" "}
         {data?.worker_heartbeat
-          ? new Date(data.worker_heartbeat * 1000).toLocaleTimeString()
+          ? new Date(data.worker_heartbeat * 1000).toLocaleTimeString("en-GB", {
+              timeZone: "UTC",
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+            }) + " UTC"
           : "not received"}
       </p>
       {data?.worker_error && <p className="error">{data.worker_error}</p>}

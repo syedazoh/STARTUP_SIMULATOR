@@ -149,5 +149,7 @@ async def sync_profile_from_execution(
         )
         changed = True
 
-    if changed and agent_registry is not None:
-        await agent_registry.invalidate(business.id)
+    # Note: Do not invalidate agent_registry here — execute_task() already owns the
+    # live runtime and its event_bus history. Agents read business_profiles and
+    # businesses directly from MongoDB on every turn/plan.
+    return changed

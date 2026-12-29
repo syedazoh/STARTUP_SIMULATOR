@@ -70,7 +70,9 @@ services:
       - upload_data:/app/uploads
 
   role-worker:
-    image: docker-backend
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
     container_name: startup-simulator-role-worker
     command: ["python", "-m", "app.role_worker", "--role", "all"]
     environment:
