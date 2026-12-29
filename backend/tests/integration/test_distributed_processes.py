@@ -50,10 +50,13 @@ def test_http_scenario_across_actual_role_processes_and_crash(tmp_path):
             wait_until(lambda: client.get('/health').is_success)
             creds = {'email': 'distributed@example.com', 'password': 'Local-test-only-12345'}
             assert client.post('/api/auth/register', json=creds).status_code == 201
+            mongo[name].users.update_one({'email': creds['email']}, {'$set': {'email_verified': True}})
             token = client.post('/api/auth/login', json=creds).json()['access_token']
             client.headers['Authorization'] = 'Bearer ' + token
-            business = client.post('/api/businesses', json={'company_name': 'Synthetic cross-process launch',
-                'industry': 'Software', 'starting_budget': 1000}).json()['id']
+            biz_resp = client.post('/api/businesses', json={'company_name': 'Synthetic cross-process launch',
+                'industry': 'Software', 'starting_budget': 1000})
+            assert biz_resp.status_code == 201, biz_resp.text
+            business = biz_resp.json()['id']
             base = f'/api/businesses/{business}'
             run = client.post(base+'/distributed-runs', json={'idempotency_key': 'process-demo', 'seed': 17}).json()
             run_url = base+'/distributed-runs/'+run['run_id']

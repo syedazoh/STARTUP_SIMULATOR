@@ -159,8 +159,32 @@ llm._cached_gemini_llm = lambda *a: Model()
 
 # UI fixture only: exercise durable role service calls against mocked Mongo.
 # Real worker-process evidence lives in integration/test_distributed_processes.py.
-from app.services import jobs, distributed
+from app.services import jobs, distributed, email_verification
 from app.models.distributed_schemas import ROLES
+from app.rag import store as rag_store
+
+class _FixtureEmbeddingFunction:
+    def __call__(self, input):
+        return [[float((sum(ord(c) for c in text) + i) % 101) / 100.0 for i in range(8)] for text in input]
+    def embed_query(self, input):
+        return self(input)
+    def name(self):
+        return "fixture-hash-embedding"
+
+rag_store.get_embedding_function = lambda: _FixtureEmbeddingFunction()
+
+_orig_issue_verification = email_verification.issue_verification_token
+async def _fixture_issue_and_verify(db, user_id, email, *, ttl_seconds=email_verification.DEFAULT_TTL_SECONDS):
+    res = await _orig_issue_verification(db, user_id, email, ttl_seconds=ttl_seconds)
+    await db["users"].update_one({"user_id": user_id}, {"$set": {"email_verified": True}})
+    return res
+
+async def _fixture_noop_send(email, raw_token, raw_code="", **_kwargs):
+    return {"sent": False, "mode": "fixture_disabled"}
+
+email_verification.issue_verification_token = _fixture_issue_and_verify
+email_verification.send_verification_email = _fixture_noop_send
+
 original_worker = jobs.worker_loop
 async def fixture_worker(app):
     async def role_loop():

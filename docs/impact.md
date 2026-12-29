@@ -792,3 +792,16 @@ Validation: `frontend/` **78/78 tests** + lint + Vite build passed; Docker `web`
 - **`Next.js authentication / workspace-browser`**:
   - Added `'email_verified': True` to seeded native users in `backend/tests/workspace_browser_fixture.py`.
   - Added `overflow-x: clip` on `.autosim-shell-frame` in `web/components/ui/autosim-glass.css` to eliminate `320px` horizontal overflow.
+
+## 2026-12-29 — Fix remaining CI integration & workspace-browser fixture failures
+- **Reason**: Two GitHub Actions checks were failing after email verification enforcement: (1) `Backend Tests / test` failed in `backend/tests/integration/test_distributed_processes.py::test_http_scenario_across_actual_role_processes_and_crash` at line 55 (`KeyError: 'id'`) because the test spawns `uvicorn` as an external subprocess where `conftest.py`'s `auto_verify_non_verification_tests` fixture does not apply, causing `POST /api/businesses` to return `403 Email verification required`; (2) `Next.js authentication / workspace-browser` failed because `backend/tests/workspace_browser_fixture.py` cold-loaded `SentenceTransformer('all-MiniLM-L6-v2')` on the first task approval (causing a timeout under `HF_HUB_OFFLINE=1`) and did not auto-verify dynamically registered fixture users required by `web/tests/legacy-reviews.browser.cjs` (`403 !== 201`).
+- **Files changed**: `backend/tests/integration/test_distributed_processes.py`, `backend/tests/workspace_browser_fixture.py`, `docs/impact.md`.
+- **Behaviour / Auth / Schema**: No production runtime code, API contract, database schema, or `require_verified_user` enforcement was weakened or modified. Changes are strictly scoped to disposable test fixtures (`SIMULATOR_BROWSER_TEST=1` and isolated random MongoDB test DB).
+- **Tests executed and results**:
+  - Linux backend container (`python:3.11-slim`) against live MongoDB (`MONGODB_INTEGRATION_URL=mongodb://mongo:27017`): `pytest tests/integration/test_distributed_processes.py -v --tb=short` → **1 passed in 48.39s**.
+  - Local `workspace-browser` Playwright suite against cold-started `workspace_browser_fixture.py`, production `next start` (`127.0.0.1:3000`), and Vite dev (`127.0.0.1:5173`):
+    - `node tests/workspace.browser.cjs` → **PASSED** (`exit 0`)
+    - `node tests/distributed.browser.cjs` → **PASSED** (`exit 0`)
+    - `node tests/automation.browser.cjs` → **PASSED** (`exit 0`)
+    - `node tests/legacy-reviews.browser.cjs` → **PASSED** (`exit 0`)
+- **Rollback**: `git checkout -- backend/tests/integration/test_distributed_processes.py backend/tests/workspace_browser_fixture.py`.

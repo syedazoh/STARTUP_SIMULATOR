@@ -54,15 +54,11 @@ const FAQS = [
   },
   {
     q: 'Why did an AI request return "unavailable" or a fallback message?',
-    a: 'Check GET http://127.0.0.1:8000/health — expect "mongo": "connected", "ai_configured": true, and "ai_provider": "gemini". If you changed docker/.env or backend/.env, recreate the backend container (with --env-file docker/.env) or restart Uvicorn. You can also run python ../scripts/check_ai.py from backend/.',
+    a: 'Verify that the backend service and database are healthy and that your AI provider key is configured, then refresh the page before retrying.',
   },
   {
     q: 'How do I reset or restart a simulation?',
-    a: 'In the Launch Laboratory (/demo) you can reset only the active synthetic dataset generation while keeping audit history. In the classic Command Center (:5173) you can start, pause, resume, or stop simulation runs directly from the simulation controls panel.',
-  },
-  {
-    q: 'What is the difference between the Next.js app (port 3000) and the classic Vite app (port 5173)?',
-    a: 'Both interfaces share the same FastAPI backend and MongoDB database. Port 3000 hosts the Executive Studio, Command Center, Automation & Knowledge, Launch Laboratory, and Seven-Role Analysis. Port 5173 retains the classic HQ dashboard, admin console, decision log, and memory inspector.',
+    a: 'In the Launch Laboratory (/demo) you can reset only the active synthetic dataset generation while keeping audit history. In the Command Center you can start, pause, resume, or stop simulation runs directly from the simulation controls panel.',
   },
 ];
 
@@ -80,8 +76,8 @@ export default function QuickStart({ classic = false }) {
         </p>
         {classic && (
           <p className="guide-note">
-            You are viewing this guide from the classic interface (port 5173). Both interfaces share
-            the same backend, accounts, and owner-approval workflow.
+            You are viewing this guide from the classic interface. Both interfaces share the same
+            backend, accounts, and owner-approval workflow.
           </p>
         )}
       </header>
@@ -285,24 +281,6 @@ export default function QuickStart({ classic = false }) {
               </details>
             ))}
           </div>
-          {!classic && (
-            <div id="classic-interface" className="guide-card guide-classic-note">
-              <h3>Using the classic workspace (port 5173)</h3>
-              <p>
-                Keep FastAPI and MongoDB running, then launch the classic Vite tools in a separate
-                terminal when you need the legacy HQ dashboard, admin panel, decision log, or memory
-                inspector:
-              </p>
-              <pre>
-                cd frontend
-                {'\n'}npm ci
-                {'\n'}npm run dev
-              </pre>
-              <a href="http://localhost:5173" target="_blank" rel="noreferrer">
-                Open classic interface (localhost:5173) →
-              </a>
-            </div>
-          )}
         </section>
       </div>
     </article>
