@@ -1,0 +1,41 @@
+# Hardened firewall & OWASP ModSecurity CRS WAF overlay.
+# Usage:
+#   docker compose -f docker/docker-compose.yml -f docker/docker-compose.firewall.yml --env-file docker/.env up -d
+#
+# Routes all external HTTP traffic through the ModSecurity WAF on port 8080 (or WAF_HTTP_PORT)
+# and enables trusted proxy header handling on the FastAPI application firewall.
+
+services:
+  backend:
+    environment:
+      FIREWALL_ENABLED: "true"
+      FIREWALL_TRUST_PROXY_HEADERS: "true"
+      FIREWALL_ALLOWED_HOSTS: ${FIREWALL_ALLOWED_HOSTS:-localhost,127.0.0.1,backend,waf}
+
+  waf:
+    image: owasp/modsecurity-crs:nginx-alpine
+    container_name: startup-simulator-waf
+    environment:
+      MODSEC_RULE_ENGINE: ${MODSEC_RULE_ENGINE:-On}
+      PARANOIA: ${MODSEC_PARANOIA:-1}
+      ANOMALY_INBOUND: "5"
+      ANOMALY_OUTBOUND: "4"
+      ALLOWED_REQUEST_CONTENT_TYPE: "|application/x-www-form-urlencoded| |multipart/form-data| |multipart/related| |text/xml| |application/xml| |application/soap+xml| |application/json| |application/cloudevents+json| |application/cloudevents-batch+json| |text/plain|"
+      PORT: "8080"
+      BACKEND: http://web:3000
+    ports:
+      - "${WAF_HTTP_PORT:-8080}:8080"
+    volumes:
+      - ./waf/default.conf.template:/etc/nginx/templates/conf.d/default.conf.template:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+      web:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - edge_net

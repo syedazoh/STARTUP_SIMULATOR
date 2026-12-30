@@ -4,8 +4,17 @@ from cryptography.fernet import Fernet
 
 from app.config import settings
 from app.core.crypto import _master_fernet
+from app.middleware.firewall import reset_rate_limiter
 
 _TEST_FERNET_KEY = Fernet.generate_key().decode()
+
+
+@pytest.fixture(autouse=True)
+def reset_firewall_rate_limits():
+    """Keep per-test rate limit buckets isolated so tests do not cross-throttle."""
+    reset_rate_limiter()
+    yield
+    reset_rate_limiter()
 
 
 @pytest.fixture(autouse=True)

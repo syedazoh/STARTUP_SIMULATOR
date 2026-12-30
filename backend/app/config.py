@@ -89,7 +89,37 @@ class Settings(BaseSettings):
         "http://localhost:8000",
     ]
 
-    @field_validator("allowed_origins", mode="before")
+    # Application firewall settings (see middleware/firewall.py)
+    firewall_enabled: bool = True
+    firewall_rate_limit_enabled: bool = True
+    firewall_trust_proxy_headers: bool = False
+    firewall_allowed_hosts: Union[List[str], str] = [
+        "localhost",
+        "127.0.0.1",
+        "backend",
+        "testserver",
+        "*.localhost",
+    ]
+    firewall_max_body_bytes: int = Field(default=2 * 1024 * 1024, ge=1024, le=50 * 1024 * 1024)
+    firewall_max_upload_bytes: int = Field(default=5 * 1024 * 1024, ge=1024, le=50 * 1024 * 1024)
+    firewall_auth_rpm: int = Field(default=20, ge=1, le=10000)
+    firewall_ai_rpm: int = Field(default=30, ge=1, le=10000)
+    firewall_api_rpm: int = Field(default=600, ge=1, le=100000)
+
+    # Outbound egress / SSRF allowlist (see core/egress_guard.py)
+    egress_allowed_domains: Union[List[str], str] = [
+        "generativelanguage.googleapis.com",
+        "api.resend.com",
+        "accounts.google.com",
+        "oauth2.googleapis.com",
+        "openidconnect.googleapis.com",
+        "www.googleapis.com",
+        "image.pollinations.ai",
+        "router.huggingface.co",
+        "api-inference.huggingface.co",
+    ]
+
+    @field_validator("allowed_origins", "firewall_allowed_hosts", "egress_allowed_domains", mode="before")
     @classmethod
     def _split_csv_origins(cls, value):
         if isinstance(value, str):

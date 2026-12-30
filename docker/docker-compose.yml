@@ -11,6 +11,8 @@ services:
       retries: 20
     volumes:
       - mongo_data:/data/db
+    networks:
+      - internal_net
 
   redis:
     image: redis:7-alpine
@@ -22,6 +24,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    networks:
+      - internal_net
 
   backend:
     build:
@@ -52,6 +56,8 @@ services:
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000,http://localhost:8000}
       BACKGROUND_JOBS_ENABLED: "true"
       REDIS_URL: redis://redis:6379/0
+      FIREWALL_ENABLED: ${FIREWALL_ENABLED:-true}
+      FIREWALL_TRUST_PROXY_HEADERS: ${FIREWALL_TRUST_PROXY_HEADERS:-false}
       DEBUG: "true"
     ports:
       - "8000:8000"
@@ -68,6 +74,9 @@ services:
       - ../backend:/app
       - chroma_data:/app/chroma_data
       - upload_data:/app/uploads
+    networks:
+      - edge_net
+      - internal_net
 
   role-worker:
     build:
@@ -93,6 +102,8 @@ services:
       retries: 5
     volumes:
       - ../backend:/app
+    networks:
+      - internal_net
 
   web:
     build:
@@ -109,6 +120,8 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    networks:
+      - edge_net
 
   frontend:
     build:
@@ -137,6 +150,8 @@ services:
       # image's own Linux-built node_modules isn't overwritten by the host's
       # (e.g. Windows/macOS) node_modules, which lacks the right native binaries.
       - /app/node_modules
+    networks:
+      - edge_net
 
   test:
     build:
@@ -159,6 +174,15 @@ services:
       - /app/chroma_data
       - /app/uploads
     command: python -m pytest -q
+    networks:
+      - internal_net
+
+networks:
+  edge_net:
+    driver: bridge
+  internal_net:
+    driver: bridge
+    internal: true
 
 volumes:
   mongo_data:

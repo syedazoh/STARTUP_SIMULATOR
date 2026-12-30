@@ -147,6 +147,8 @@ async def lifespan(app: FastAPI):
     await close_mongo_connection()
 
 
+from .middleware.firewall import ApplicationFirewallMiddleware
+
 app = FastAPI(
     title="Startup Simulator API",
     description="Multi-Agent AI-powered Business Simulation Platform",
@@ -154,12 +156,13 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.add_middleware(ApplicationFirewallMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Requested-With", "Idempotency-Key", "Accept"],
 )
 
 app.include_router(demo_routes.router)

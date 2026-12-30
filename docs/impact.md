@@ -805,3 +805,16 @@ Validation: `frontend/` **78/78 tests** + lint + Vite build passed; Docker `web`
     - `node tests/automation.browser.cjs` → **PASSED** (`exit 0`)
     - `node tests/legacy-reviews.browser.cjs` → **PASSED** (`exit 0`)
 - **Rollback**: `git checkout -- backend/tests/integration/test_distributed_processes.py backend/tests/workspace_browser_fixture.py`.
+
+## 2026-12-29 — Implement 3-Phase Defense-in-Depth Firewall (App FW, Docker Network Isolation + WAF, Egress/SSRF Guard)
+- **Reason**: User requested planning and implementing a complete firewall architecture across Phases 1–3.
+- **Files added / changed**:
+  - Phase 1: `backend/app/middleware/__init__.py`, `backend/app/middleware/firewall.py`, `backend/app/config.py`, `backend/app/main.py`, `backend/tests/conftest.py`, `backend/tests/test_firewall.py`.
+  - Phase 2: `docker/docker-compose.yml` (`edge_net` + `internal_net` with `internal: true`), `docker/waf/default.conf.template`, `docker/docker-compose.firewall.yml` (`owasp/modsecurity-crs:nginx-alpine`).
+  - Phase 3: `backend/app/core/egress_guard.py`, `backend/tests/test_egress_guard.py`, `docs/FIREWALL.md`, `docs/impact.md`.
+- **Behaviour / Security**: Adds ASGI Host header validation, path/query attack-probe blocking (`403`), request payload size caps (`413`), tiered Redis-backed sliding-window rate limiting (`429` + `Retry-After`, with `/health` exempt and automatic in-memory fallback), explicit CORS method/header allowlists, API security headers, Docker network isolation (`mongo`/`redis`/`role-worker` on `internal_net`), optional OWASP ModSecurity CRS WAF reverse proxy, and outbound HTTPS/SSRF + prompt-hygiene utilities. No existing API contract, schema, or auth/approval invariant was weakened.
+- **Tests executed and results**:
+  - `pytest backend/tests/test_firewall.py backend/tests/test_egress_guard.py backend/tests/test_auth.py backend/tests/test_hardening.py backend/tests/test_account_isolation.py -v --tb=short` → **62 passed, 0 failed in 77.72s**.
+  - `docker compose -f docker/docker-compose.yml -f docker/docker-compose.firewall.yml --env-file docker/.env config --quiet` → **exit 0**.
+  - **Not run (reported honestly)**: Live `startup-simulator-waf` container smoke test was skipped because the Docker Desktop Linux engine daemon was stopped; run `docker compose -f docker/docker-compose.yml -f docker/docker-compose.firewall.yml --env-file docker/.env up -d` once Docker Desktop is running.
+- **Rollback**: Remove `ApplicationFirewallMiddleware` from `backend/app/main.py` and revert the added middleware/WAF files.

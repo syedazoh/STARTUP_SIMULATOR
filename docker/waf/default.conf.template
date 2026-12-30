@@ -1,0 +1,76 @@
+# Nginx + ModSecurity OWASP CRS reverse-proxy configuration for AutoSim.
+# Single public ingress entrypoint; forwards /api, /health, and /mcp to FastAPI
+# and all UI traffic to Next.js.
+
+limit_req_zone $binary_remote_addr zone=autosim_auth:10m rate=15r/m;
+limit_req_zone $binary_remote_addr zone=autosim_general:10m rate=120r/m;
+limit_conn_zone $binary_remote_addr zone=autosim_conn:10m;
+
+server {
+    listen 8080;
+    server_name _;
+
+    server_tokens off;
+    client_max_body_size 5m;
+    limit_conn autosim_conn 40;
+
+    # Security response headers
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    add_header X-WAF-Gateway "autosim-modsecurity-crs" always;
+
+    # Block common dotfile and secret probes immediately at the edge
+    location ~ /\.(?!well-known) {
+        return 403;
+    }
+
+    # Strict rate limit on authentication endpoints
+    location ~ ^/api/auth/(login|register|forgot-password|reset-password|verify-email|resend-verification) {
+        limit_req zone=autosim_auth burst=10 nodelay;
+        proxy_pass http://backend:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host backend;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+
+    # FastAPI backend endpoints
+    location ~ ^/(api|health|mcp) {
+        limit_req zone=autosim_general burst=40 nodelay;
+        proxy_pass http://backend:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host backend;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+    }
+
+    # Next.js static bundles and public media (exempt from API rate limiting)
+    location ~ ^/(_next/static|media|onboarding|favicon) {
+        proxy_pass http://web:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Next.js web application
+    location / {
+        limit_req zone=autosim_general burst=120 nodelay;
+        proxy_pass http://web:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+    }
+}
